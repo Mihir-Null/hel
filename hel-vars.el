@@ -76,7 +76,8 @@ The appearance depends heavily on:
 Note: This all is a hack since Emacs can't render two characters in one
 cell. The bar fake cursor character is virtually inserted between cells,
 shifting subsequent content to the right."
-  :type '(set character string)
+  :type '(choice (character :tag "Character")
+                 (string :tag "One-character string"))
   :group 'hel
   :set (lambda (symbol value)
          (set-default symbol (cond ((characterp value)
@@ -254,17 +255,17 @@ This variable must be set before Hel is loaded!"
 
 (defcustom hel-scroll-page-duration 0.35
   "Duration (in seconds) of a full-page smooth scroll (\\`C-f' / \\`C-b')."
-  :type 'float
+  :type 'number
   :group 'hel)
 
 (defcustom hel-scroll-half-page-duration 0.28
   "Duration (in seconds) of a half-page / count smooth scroll (\\`C-d' / \\`C-u')."
-  :type 'float
+  :type 'number
   :group 'hel)
 
 (defcustom hel-scroll-line-duration 0.10
   "Duration (in seconds) of a multi-line smooth scroll (\\`C-e' / \\`C-y')."
-  :type 'float
+  :type 'number
   :group 'hel)
 
 (defcustom hel-scroll-easing 'quadratic
@@ -293,7 +294,8 @@ no sense."
   :group 'hel
   :set (lambda (symbol value)
          (set-default symbol value)
-         (setq hel-scroll--frame-time (/ 1.0 value))))
+         ;; Guard against zero and negative values.
+         (setq hel-scroll--frame-time (/ 1.0 (max 1 value)))))
 
 (defcustom hel-scroll-hide-cursor t
   "If non-nil, hide the cursor while a scroll drags it along the window edge.
@@ -340,7 +342,8 @@ you can either temporarily override the value or abort the
 operation entirely.
 
 If this value is nil, there is no ceiling."
-  :type '(integer)
+  :type '(choice (const :tag "No limit" nil)
+                 (natnum :tag "Maximum number of cursors"))
   :group 'hel)
 
 (defvar hel-minor-modes-incompatible-with-multiple-cursors
