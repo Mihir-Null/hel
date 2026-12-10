@@ -159,5 +159,28 @@ and turns `hel-multiple-cursors-mode' off."
                            hel-commands-to-run-for-all-cursors)))
         (cl-remprop 'hel-test--cmd 'multiple-cursors)))))
 
+(defun hel-test--cmd ()
+  "Insert \"x\" at point."
+  (interactive)
+  (insert "x"))
+
+(ert-deftest hel-test-unknown-command-action ()
+  "`hel-unknown-command-action' decides without asking nor remembering."
+  (cl-flet ((run (action)
+              (hel-test-with-buffer "a\nb\n"
+                (let ((hel-unknown-command-action action))
+                  (cl-letf (((symbol-function 'y-or-n-p)
+                             (lambda (&rest _) (error "Must not ask"))))
+                    (hel-create-fake-cursor 3)
+                    (hel-execute-command-for-all-cursors 'hel-test--cmd)))
+                (should-not (plist-member (symbol-plist 'hel-test--cmd)
+                                          'multiple-cursors))
+                (should-not (file-exists-p hel-whitelist-file))
+                (buffer-string))))
+    (should (equal "xa\nxb\n" (run 'all)))
+    (should (equal "xa\nb\n" (run 'once)))
+    (should (equal "xa\nxb\n" (run (lambda (cmd) (eq cmd 'hel-test--cmd)))))
+    (should (equal "xa\nb\n" (run #'ignore)))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

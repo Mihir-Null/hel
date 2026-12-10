@@ -372,6 +372,28 @@ If this value is nil, there is no ceiling."
                  (natnum :tag "Maximum number of cursors"))
   :group 'hel)
 
+(defcustom hel-unknown-command-action 'ask
+  "What to do with a command Hel knows nothing about under multiple cursors.
+That is, a command that is neither marked with
+`hel-set-multiple-cursors-command' or `hel-set-single-cursor-command',
+nor remembered in `hel-whitelist-file'.
+
+`ask'   Ask whether to execute the command for all cursors and remember
+        the answer in `hel-whitelist-file'.
+`once'  Execute the command only for the main cursor.
+`all'   Execute the command for all cursors.
+
+It can also be a function that takes the command (a symbol) and returns
+non-nil if it should be executed for all cursors.
+
+Only `ask' remembers the decision; with any other value it is made anew
+each time, so changing this option takes effect immediately."
+  :type '(choice (const :tag "Ask and remember the answer" ask)
+                 (const :tag "Execute for the main cursor only" once)
+                 (const :tag "Execute for all cursors" all)
+                 (function :tag "Predicate taking the command"))
+  :group 'hel)
+
 (defvar hel-minor-modes-incompatible-with-multiple-cursors
   '(corfu-mode
     company-mode

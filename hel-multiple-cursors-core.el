@@ -510,10 +510,16 @@ evaluate BODY, update fake CURSOR."
             ;; so go ahead and assume it's ok.
             (not (symbolp command))
             ;; If command has `multiple-cursors' property assigned — use it,
-            ;; else promt user and permanently store the decision.
+            ;; else act according to `hel-unknown-command-action': by default
+            ;; promt user and permanently store the decision.
             (if-let* ((val (plist-member (symbol-plist command) 'multiple-cursors)))
                 (cadr val)
-              (hel--prompt-for-unknown-command command)))
+              (pcase hel-unknown-command-action
+                ('ask (hel--prompt-for-unknown-command command))
+                ('once nil)
+                ('all t)
+                ((and (pred functionp) fun) (funcall fun command))
+                (_ (hel--prompt-for-unknown-command command)))))
            (hel-save-window-scroll
              (hel-save-excursion
                (dolist (cursor (hel-all-fake-cursors))
