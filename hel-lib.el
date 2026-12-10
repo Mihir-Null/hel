@@ -1459,9 +1459,32 @@ YANK-FUNCTION should be a `yank' like function."
       (funcall yank-function))
     (hel-set-region (mark t) (point) region-dir)
     (hel-extend-selection -1)
-    (when (and (derived-mode-p 'prog-mode)
-               (use-region-p))
-      (indent-region (region-beginning) (region-end)))))
+    (hel--maybe-indent-pasted-region)))
+
+(defun hel-paste-indent-default-p ()
+  "Return non-nil if the text pasted into the current buffer may be re-indented.
+That is, the major mode is a programming mode and its indentation can be
+recomputed from the code alone. This excludes modes where the indentation
+is part of the syntax, like Python: they set `electric-indent-inhibit' or
+indent relative to the previous line. Modes listed in
+`hel-paste-no-indent-modes' are excluded as well.
+
+This is the default value of `hel-paste-indent-predicate'."
+  (and (derived-mode-p 'prog-mode)
+       (not electric-indent-inhibit)
+       (not (memq indent-line-function '(indent-relative
+                                         indent-relative-first-indent-point
+                                         indent-to-left-margin)))
+       (not (apply #'derived-mode-p hel-paste-no-indent-modes))))
+
+(defun hel--maybe-indent-pasted-region ()
+  "Re-indent the active region if `hel-paste-indent-predicate' allows it."
+  (when (and (use-region-p)
+             (pcase hel-paste-indent-predicate
+               ('nil nil)
+               ('t (derived-mode-p 'prog-mode))
+               (fun (funcall fun))))
+    (indent-region (region-beginning) (region-end))))
 
 (defun hel--yank-transform (str)
   (if (and (not (string-empty-p str))

@@ -320,6 +320,32 @@ This variable must be set before Hel is loaded!"
   :type 'boolean
   :group 'hel)
 
+(defcustom hel-paste-no-indent-modes
+  '(makefile-mode haskell-mode nix-mode nix-ts-mode)
+  "Major modes in which pasted text is never re-indented.
+Modes derived from the listed ones are covered as well.
+Consulted by `hel-paste-indent-default-p', which already skips modes
+that declare themselves indentation-sensitive (like `python-mode'),
+so this list is only for modes it fails to recognize."
+  :type '(repeat (symbol :tag "Major mode"))
+  :group 'hel)
+
+(declare-function hel-paste-indent-default-p "hel-lib")
+
+(defcustom hel-paste-indent-predicate #'hel-paste-indent-default-p
+  "Whether to re-indent the text after pasting it.
+If nil, never re-indent. If t, re-indent in every mode derived from
+`prog-mode'. Otherwise it should be a function with no arguments, called
+in the buffer the text was pasted into; the text is re-indented when
+it returns non-nil.
+
+The default, `hel-paste-indent-default-p', re-indents in programming modes
+except those where indentation carries meaning and so cannot be recomputed."
+  :type '(choice (const :tag "Never" nil)
+                 (const :tag "Always in programming modes" t)
+                 (function :tag "Predicate"))
+  :group 'hel)
+
 (defcustom hel-reactivate-selection-after-insert-state t
   "When non-nil, the selection will be reactivated on exiting Insert state if it
 was active on entering it."

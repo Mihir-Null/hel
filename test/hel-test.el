@@ -12,6 +12,9 @@
 (require 'cl-lib)
 (require 'hel)
 
+;; Batch Emacs starts with it off, and Hel selections need the active region.
+(transient-mark-mode 1)
+
 (defmacro hel-test-with-buffer (content &rest body)
   "Run BODY in a temporary buffer holding CONTENT with `hel-local-mode' on.
 The buffer is displayed in the selected window, since several Hel
@@ -47,6 +50,56 @@ functions only act on the buffer of the selected window."
                                :match (default-value symbol))
            (push symbol mismatched)))))
     (should-not mismatched)))
+
+;;; Paste
+
+(ert-deftest hel-test-paste-indent-default-predicate ()
+  "Indentation-sensitive modes are not re-indented by default."
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (should (hel-paste-indent-default-p)))
+  (with-temp-buffer
+    (python-mode)
+    (should-not (hel-paste-indent-default-p)))
+  (with-temp-buffer
+    (makefile-gmake-mode)
+    (should-not (hel-paste-indent-default-p)))
+  (with-temp-buffer
+    (text-mode)
+    (should-not (hel-paste-indent-default-p)))
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (let ((hel-paste-no-indent-modes '(lisp-data-mode)))
+      (should-not (hel-paste-indent-default-p)))))
+
+(defun hel-test--paste (mode text)
+  "Paste TEXT into an empty buffer in major MODE and return the buffer string."
+  (hel-test-with-buffer ""
+    (funcall mode)
+    (let ((kill-ring (list text))
+          (kill-ring-yank-pointer nil)
+          (interprogram-paste-function nil)
+          (inhibit-message t))
+      (hel-paste #'yank 1))
+    (buffer-string)))
+
+(ert-deftest hel-test-paste-keeps-python-indentation ()
+  "Pasting must not move a Python statement into another block."
+  (let ((code "def f(x):\n    if x:\n        a = 1\n    b = 2\n    return b"))
+    (should (equal code (hel-test--paste #'python-mode code)))))
+
+(ert-deftest hel-test-paste-indent-predicate ()
+  "`hel-paste-indent-predicate' decides whether pasted code is re-indented."
+  (let ((code "(progn\n(foo))"))
+    (should (equal "(progn\n  (foo))"
+                   (hel-test--paste #'emacs-lisp-mode code)))
+    (let ((hel-paste-indent-predicate nil))
+      (should (equal code (hel-test--paste #'emacs-lisp-mode code))))
+    (let ((hel-paste-indent-predicate #'ignore))
+      (should (equal code (hel-test--paste #'emacs-lisp-mode code))))
+    (let ((hel-paste-indent-predicate t))
+      (should (equal "(progn\n  (foo))"
+                     (hel-test--paste #'emacs-lisp-mode code))))))
 
 (provide 'hel-test)
 ;;; hel-test.el ends here
