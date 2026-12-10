@@ -101,5 +101,27 @@ functions only act on the buffer of the selected window."
       (should (equal "(progn\n  (foo))"
                      (hel-test--paste #'emacs-lisp-mode code))))))
 
+;;; Multiple cursors
+
+(ert-deftest hel-test-max-cursors-abort-leaves-the-mode ()
+  "Declining to exceed `hel-max-cursors-number' removes all fake cursors
+and turns `hel-multiple-cursors-mode' off."
+  (hel-test-with-buffer "one\ntwo\nthree\nfour\n"
+    (let ((hel-max-cursors-number 2)
+          (hel--max-cursors-original nil))
+      (cl-letf (((symbol-function 'yes-or-no-p) #'ignore))
+        (hel-create-fake-cursor 5)
+        (should hel-multiple-cursors-mode)
+        (should-error (hel-create-fake-cursor 9) :type 'user-error))
+      (should-not (hel-any-fake-cursors-p))
+      (should-not hel-multiple-cursors-mode)
+      (should (eql 2 hel-max-cursors-number)))))
+
+(ert-deftest hel-test-merge-overlapping-points-without-cursors ()
+  "Merging does not fail when there are no fake cursors."
+  (hel-test-with-buffer "one\ntwo\n"
+    (hel--merge-overlapping-points)
+    (should-not hel-multiple-cursors-mode)))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

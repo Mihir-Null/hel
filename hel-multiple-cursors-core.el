@@ -134,7 +134,9 @@ The current state is stored in the overlay for later retrieval."
       (if (yes-or-no-p (format "%d active cursors. Continue? " num))
           (setq hel-max-cursors-number (read-number "Enter a new, temporary maximum: "))
         (hel--delete-all-fake-cursors)
-        (error "Aborted: too many cursors"))))
+        ;; Leave `hel-multiple-cursors-mode' now that no fake cursors remain.
+        (hel-auto-multiple-cursors-mode)
+        (user-error "Aborted: too many cursors"))))
   (prog1 (hel--create-fake-cursor-1 id point mark)
     (unless hel-multiple-cursors-mode
       (hel-multiple-cursors-mode 1))))
@@ -569,16 +571,15 @@ Restore it after BODY evaluation if it is still alive."
 
 (defun hel--merge-overlapping-points ()
   "Merge cursors at the same positions."
-  (let* ((cursors (hel-all-fake-cursors t))
-         (cursor (car cursors))
-         (point (overlay-get cursor 'point))
-         pos)
+  (when-let* ((cursors (hel-all-fake-cursors t))
+              (cursor (car cursors))
+              (point (overlay-get cursor 'point)))
     (dolist (c (cdr cursors))
-      (setq pos (overlay-get c 'point))
-      (if (= point pos)
-          (hel--delete-fake-cursor c)
-        (setq cursor c
-              point pos))))
+      (let ((pos (overlay-get c 'point)))
+        (if (= point pos)
+            (hel--delete-fake-cursor c)
+          (setq cursor c
+                point pos)))))
   (-some-> (hel-fake-cursor-at (point))
     (hel--delete-fake-cursor))
   (hel-auto-multiple-cursors-mode))
