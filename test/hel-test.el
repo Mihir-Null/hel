@@ -123,5 +123,41 @@ and turns `hel-multiple-cursors-mode' off."
     (hel--merge-overlapping-points)
     (should-not hel-multiple-cursors-mode)))
 
+(ert-deftest hel-test-unknown-command-prompt ()
+  "The answer to the unknown command prompt is remembered, quitting is not."
+  (hel-test-with-buffer ""
+    (let ((hel-commands-to-run-for-all-cursors nil)
+          (hel-commands-to-run-once nil))
+      (unwind-protect
+          (progn
+            ;; C-g
+            (cl-letf (((symbol-function 'y-or-n-p)
+                       (lambda (&rest _) (signal 'quit nil))))
+              (should-not (hel--prompt-for-unknown-command 'hel-test--cmd)))
+            (should-not (plist-member (symbol-plist 'hel-test--cmd)
+                                      'multiple-cursors))
+            (should-not hel-commands-to-run-once)
+            (should-not (file-exists-p hel-whitelist-file))
+            ;; no
+            (cl-letf (((symbol-function 'y-or-n-p) #'ignore))
+              (should-not (hel--prompt-for-unknown-command 'hel-test--cmd)))
+            (should (equal '(multiple-cursors nil)
+                           (plist-member (symbol-plist 'hel-test--cmd)
+                                         'multiple-cursors)))
+            (should (equal '(hel-test--cmd) hel-commands-to-run-once))
+            (should (file-exists-p hel-whitelist-file))
+            ;; forget
+            (hel-forget-multiple-cursors-choice 'hel-test--cmd)
+            (should-not (plist-member (symbol-plist 'hel-test--cmd)
+                                      'multiple-cursors))
+            (should-not hel-commands-to-run-once)
+            ;; yes
+            (cl-letf (((symbol-function 'y-or-n-p) #'always))
+              (should (hel--prompt-for-unknown-command 'hel-test--cmd)))
+            (should (get 'hel-test--cmd 'multiple-cursors))
+            (should (equal '(hel-test--cmd)
+                           hel-commands-to-run-for-all-cursors)))
+        (cl-remprop 'hel-test--cmd 'multiple-cursors)))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

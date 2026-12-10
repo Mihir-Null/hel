@@ -837,15 +837,45 @@ command. Calls with equal PROMPT or without it would be indistinguishable."
   "Ask the user whether the COMMAND should be executed for all cursors or not,
 and remember the choice.
 
-Return t if COMMMAND should be executed for all cursors."
-  (let ((for-all? (ignore-error quit ;; treat "C-g" as answer "no"
-                    (y-or-n-p (format "Do %S for all cursors?" command)))))
-    (put command 'multiple-cursors for-all?)
-    (if for-all?
-        (push command hel-commands-to-run-for-all-cursors)
-      (push command hel-commands-to-run-once))
-    (hel-save-whitelists-into-file)
-    for-all?))
+Return t if COMMMAND should be executed for all cursors.
+
+Quitting the prompt with \\[keyboard-quit] executes COMMAND only for the main
+cursor this time and remembers nothing, so the question is asked again on
+the next use of COMMAND. Use `hel-forget-multiple-cursors-choice' to revoke
+a remembered answer."
+  (pcase (condition-case nil
+             (if (y-or-n-p (format "Do %S for all cursors?" command))
+                 'all
+               'once)
+           (quit 'not-now))
+    ('not-now nil)
+    (answer
+     (let ((for-all? (eq answer 'all)))
+       (put command 'multiple-cursors for-all?)
+       (if for-all?
+           (push command hel-commands-to-run-for-all-cursors)
+         (push command hel-commands-to-run-once))
+       (hel-save-whitelists-into-file)
+       for-all?))))
+
+(defun hel-forget-multiple-cursors-choice (command)
+  "Forget whether COMMAND should be executed for all cursors or only for one.
+This revokes the answer given to the \"Do COMMAND for all cursors?\" question
+and updates `hel-whitelist-file', so Hel will ask about COMMAND again."
+  (interactive
+   (progn
+     (hel-load-whitelists)
+     (let ((commands (append hel-commands-to-run-for-all-cursors
+                             hel-commands-to-run-once)))
+       (unless commands
+         (user-error "No remembered commands"))
+       (list (intern (completing-read "Forget the choice for command: "
+                                      commands nil t))))))
+  (hel-load-whitelists)
+  (cl-callf2 delq command hel-commands-to-run-for-all-cursors)
+  (cl-callf2 delq command hel-commands-to-run-once)
+  (cl-remprop command 'multiple-cursors)
+  (hel-save-whitelists-into-file))
 
 (defun hel-load-whitelists ()
   "Load `hel-whitelist-file' file if not yet."
