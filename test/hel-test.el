@@ -986,10 +986,14 @@ Commands that sort `register-alist' fail on a non-character key."
                   (not (memq symbol documented))
                   ;; Hooks of the minor modes.
                   (not (string-suffix-p "-hook" (symbol-name symbol)))
-                  ;; Has no effect at present.
-                  (not (eq symbol 'hel-want-C-hjkl-keys)))
+                  ;; Obsolete options are not documented.
+                  (not (get symbol 'byte-obsolete-variable)))
          (push symbol missing))))
     (should-not missing)))
+
+(ert-deftest hel-test-C-hjkl-option-is-obsolete ()
+  "`hel-want-C-hjkl-keys' is read nowhere, so it is marked obsolete."
+  (should (get 'hel-want-C-hjkl-keys 'byte-obsolete-variable)))
 
 (provide 'hel-test)
 ;;; hel-test.el ends here

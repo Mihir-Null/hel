@@ -425,16 +425,14 @@ The cursor is restored as soon as the scroll command finishes."
   :group 'hel)
 
 (defcustom hel-want-C-hjkl-keys t
-  "If non-nil, bind `C-h', `C-j', `C-k', `C-l' to commands for crawling the AST.
-To access help commands, use `F1' instead of `C-h'.
-AST stands for Abstract Syntax Tree.
-
-These commands are also bound to `M-i', `M-n', `M-p', `M-o' for compatibility
-with the Hel text editor.
-
-This variable must be set before Hel is loaded!"
+  "This option has no effect: nothing in Hel reads it.
+It was meant to bind `C-h', `C-j', `C-k', `C-l' to commands for crawling
+the syntax tree, which Hel does not provide."
   :type 'boolean
   :group 'hel)
+(make-obsolete-variable 'hel-want-C-hjkl-keys
+                        "it has no effect and will be removed."
+                        "0.14.0")
 
 (defcustom hel-paste-no-indent-modes
   '(makefile-mode haskell-mode nix-mode nix-ts-mode)
