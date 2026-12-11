@@ -20,8 +20,9 @@ you can read the documentation for any command bound to a key you’re intereste
 
 Emacs state is the default state for special buffers: grep results, error
 lists, file managers — anything not intended for text editing. A simple
-heuristic is used: if any letter key is not self-inserting, Hel enables
-Emacs state; otherwise, it uses Normal state.
+heuristic is used: if at least one letter key is self-inserting, Hel uses
+Normal state; if none is, it enables Emacs state. Use ~hel-set-initial-state~
+to choose the state for a mode yourself.
 
 In Emacs state Hel provide service keys to control Emacs itself.
 

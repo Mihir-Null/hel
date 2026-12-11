@@ -38,26 +38,56 @@ a DEFINITION is ~nil~, that key will be unbound.
 - ~hel-keymap-overriding-set~ ::
   Create buffer-local keybindings which take precedence over all others.
 
-* Initial states for major modes
+#+begin_quote
+[!TIP]
+Hel notices new bindings after the next command. If a binding you have just
+evaluated does not work, run =M-x hel-refresh-keymaps=.
+#+end_quote
+
+* Initial states for modes
 
 - ~hel-set-initial-state~ ::
-  Set the initial Hel state for a major mode.
+  Set the initial Hel state for a mode, or for a list of modes.
 
 #+begin_src emacs-lisp
 (hel-set-initial-state 'help-mode 'normal)
+(hel-set-initial-state '(dired-mode ibuffer-mode) 'emacs)
+(hel-set-initial-state 'help-mode nil) ; remove the setting
 #+end_src
 
-Hel itself uses a simple heuristic: if in the major mode letters are
-self-inserting Hel starts in Normal state; otherwise — in Emacs state.
+The setting for a major mode also applies to the modes derived from it,
+including tree-sitter modes that declare the classic mode as their parent:
+the state set for ~python-mode~ is used in ~python-ts-mode~ as well. A minor
+mode can be passed too; it takes precedence over the major mode while it is
+active.
+
+Without a setting Hel uses a simple heuristic: if at least one letter key is
+self-inserting in the major mode, Hel starts in Normal state; otherwise — in
+Emacs state.
 
 * Surround
 
 ~hel-surround-alist~ variable defines patterns for =ms= (surround), =md= (delete
-surround), and =mr= (change surround) commands. It is buffer-local so you can
-modify it from a major-mode hook. See its documentation and default value for
-the structure and examples.
+surround), and =mr= (change surround) commands. See its documentation and
+default value for the structure and examples.
+
+It is buffer-local, so you can modify it from a major-mode hook:
+
+#+begin_src emacs-lisp
+(add-hook 'org-mode-hook
+          (lambda ()
+            (setf (alist-get ?~ hel-surround-alist)
+                  '(:insert ("~" . "~") :remove ("~" . "~")))))
+#+end_src
+
+To change it for all buffers, modify its default value with ~setq-default~.
 
 * Variables
+
+All options below belong to the ~hel~ customization group: =M-x customize-group
+RET hel=. In your init file set them with ~setopt~ (or through customize): some
+options run code when they change, which plain ~setq~ skips.
+
 ** Regex Settings
 
 - ~hel-use-pcre-regex~ ::
@@ -68,6 +98,22 @@ the structure and examples.
   Maximum length of regexp search ring before oldest elements are discarded.
   Used with =/=, =?=, =*=, =M-*=, =n=, =N= commands. Default: 16.
 
+** Search Highlighting
+
+- ~hel-search-initial-delay~ ::
+  Seconds to wait before highlighting all matches of a short search pattern.
+  Default: 0.25.
+
+- ~hel-search-no-delay-length~ ::
+  Patterns at least this long are highlighted immediately. Default: 3.
+
+- ~hel-lazy-highlight-interval~ ::
+  Seconds between successive highlighting rounds. Default: 0.
+
+- ~hel-search-max-at-a-time~ ::
+  Maximum number of matches to highlight in one round; ~nil~ means all of
+  them. Default: 200.
+
 ** Cursor Settings
 
 #+begin_quote
@@ -75,32 +121,131 @@ the structure and examples.
 - ~hel-bar-fake-cursor~ ::
   Character used as fake cursor when ~cursor-type~ is ~bar~
   and ~hel-match-fake-cursor-style~ is non-nil.\\
-  Default is =U+2000= (EN QUAD), which should be bound to a variable-pitch font.
+  Default is =U+2000= (EN QUAD), which should be bound to a variable-pitch font.
 #+end_quote
 
-- ~hel-normal-state-cursor-type~ :: ~cursor-type~ in Normal state.
+- ~hel-normal-state-cursor-type~ :: ~cursor-type~ in Normal state. Default: ~bar~.
 
-- ~hel-insert-state-cursor-type~ :: ~cursor-type~ in Insert state.
+- ~hel-insert-state-cursor-type~ :: ~cursor-type~ in Insert state. Default: ~box~.
 
-- ~hel-emacs-state-cursor-type~ :: ~cursor-type~ in Emacs state.
+- ~hel-emacs-state-cursor-type~ :: ~cursor-type~ in Emacs state. Default: ~(hbar . 4)~.
+
+These three can be changed at any time; the new value is used the next time
+the cursor is updated (at once, when set with ~setopt~ or customize).
 
 - ~hel-match-fake-cursor-style~ ::
   If non-nil, attempt to match fake cursor style to real cursor type (only
   bar and box).
 
+The cursor color is defined by faces: see [[*Faces][Faces]].
+
+** Mode Line
+
+- ~hel-normal-state-tag~, ~hel-insert-state-tag~, ~hel-emacs-state-tag~ ::
+  Text shown in the mode line in the corresponding state, or ~nil~ for none.
+  Defaults: =" NORMAL"=, =" INSERT"= and ~nil~. To also see when you are in Emacs
+  state:
+
+  #+begin_src emacs-lisp
+  (setopt hel-emacs-state-tag " EMACS")
+  #+end_src
+
+- ~hel-mode-line-show-state-tag~ ::
+  If non-nil (default), Hel puts the state tag at the beginning of
+  ~mode-line-format~. Set it to ~nil~ if your mode line shows the state by
+  itself; the function ~hel-state-mode-line-tag~ returns the tag to display.
+
+- ~hel-mode-line-info~ ::
+  Mode line construct with the number of cursors and the search match
+  counter. It is added to ~mode-line-misc-info~.
+
 ** Multiple Cursors Settings
 
 - ~hel-max-cursors-number~ ::
-  Safety ceiling for number of active cursors. If nil, no limit.
+  Safety ceiling for number of active cursors. If nil (default), no limit.
 
 - ~hel-minor-modes-incompatible-with-multiple-cursors~ ::
   List of minor modes temporarily disabled when multiple cursors are active.
 
-- ~hel-multiple-cursors-mode-line-indicator~ ::
-  Mode line indicator when there multiple cursors in the buffer.
+- ~hel-fake-cursor-variables~ ::
+  Variables every cursor keeps its own value of. Add the variables a command
+  uses to carry state between invocations to make it work with multiple
+  cursors.
+
+- ~hel-unknown-command-action~ ::
+  What to do with a command Hel does not know when there are multiple
+  cursors:
+  - ~ask~ (default) — ask whether to execute it for all cursors, and remember
+    the answer in ~hel-whitelist-file~;
+  - ~once~ — execute it only for the main cursor;
+  - ~all~ — execute it for all cursors;
+  - a function that takes the command and returns non-nil to execute it for
+    all cursors.
 
 - ~hel-whitelist-file~ ::
-  File path for saving command execution preferences.
+  File where the answers to the "Do COMMAND for all cursors?" question are
+  saved. Quitting the question with =C-g= saves nothing. To take an answer
+  back, run =M-x hel-forget-multiple-cursors-choice=.
+
+You can also decide for a command in your config, so that Hel never asks
+about it:
+
+#+begin_src emacs-lisp
+(dolist (command '(my-insert-date my-duplicate-line))
+  (hel-set-multiple-cursors-command command)) ; execute for all cursors
+
+(hel-set-single-cursor-command 'my-toggle-sidebar) ; execute only once
+#+end_src
+
+** Escape, =C-i= and =C-m= Keys
+
+- ~hel-want-C-left-bracket-esc~ ::
+  If non-nil (default), =C-[= acts as the Escape key in GUI frames, like it
+  does in a terminal.
+
+- ~hel-esc-delay~ ::
+  In a terminal, how many seconds to wait after =ESC= for another key before
+  treating it as the Escape key rather than as the Meta prefix. Default: 0.01.
+  Increase it if =M-= keys stop working over a slow connection (SSH, tmux).
+
+- ~hel-want-C-i-C-m-distinct~ ::
+  If non-nil (default), in GUI frames =C-i= and =C-m= are distinguished from
+  =TAB= and =RET=, and can be bound as =C-<i>= and =C-<m>=. Where no such binding
+  exists they still act as =TAB= and =RET=.
+
+** Scrolling
+
+- ~hel-scroll-page-duration~, ~hel-scroll-half-page-duration~, ~hel-scroll-line-duration~ ::
+  Duration in seconds of the smooth scroll animation for =C-f= / =C-b=,
+  =C-d= / =C-u= and =C-e= / =C-y= respectively.
+
+- ~hel-scroll-easing~ ::
+  Velocity curve of the animation: ~linear~, ~quadratic~ (default), ~cubic~,
+  ~quartic~ or ~sine~.
+
+- ~hel-scroll-frame-rate~ ::
+  Frames per second of the animation. Default: 30.
+
+- ~hel-scroll-hide-cursor~ ::
+  If non-nil (default), hide the cursor while a scroll drags it along the
+  window edge.
+
+- ~hel-scroll-preserve-column~ ::
+  If non-nil (default), restore the cursor column after a scroll that moved
+  point.
+
+- ~hel-manage-scroll-settings~ ::
+  If non-nil (default), ~hel-mode~ sets ~scroll-conservatively~ to 101 and
+  ~scroll-margin~ to 0 while it is on, and restores the previous values when
+  turned off. Set it to ~nil~ before enabling ~hel-mode~ to manage them yourself.
+
+- ~hel-want-zz-scroll-to-center~ ::
+  If you want to return the Vim default =zz= behavior — scrolls to window center.
+
+  #+begin_quote
+  [!WARNING]
+  Must be set before Hel is loaded!
+  #+end_quote
 
 ** Behavior Settings
 
@@ -119,30 +264,32 @@ the structure and examples.
 
   Default ~t~.
 
-- ~hel-want-C-hjkl-keys~ ::
-  If non-nil, bind =C-h=, =C-j=, =C-k=, =C-l= for AST navigation. Use =F1= instead
-  of =C-h= for help.
-
-  #+begin_quote
-  [!WARNING]
-  Must be set before Hel is loaded!
-  #+end_quote
-
-- ~hel-want-zz-scroll-to-center~ ::
-  If you want to return the Vim default =zz= behavior — scrolls to window center.
-
-  #+begin_quote
-  [!WARNING]
-  Must be set before Hel is loaded!
-  #+end_quote
-
 - ~hel-reactivate-selection-after-insert-state~ ::
   When non-nil, selection is reactivated on exiting Insert state if it was
   active on entry (like in Helix).
 
+- ~hel-paste-indent-predicate~ ::
+  Whether pasted text is re-indented. ~nil~ — never; ~t~ — in all programming
+  modes; or a function called with no arguments in the buffer, that returns
+  non-nil to re-indent. The default, ~hel-paste-indent-default-p~, re-indents
+  in programming modes except those where the indentation carries meaning
+  and cannot be recomputed, like Python.
+
+- ~hel-paste-no-indent-modes~ ::
+  Major modes (and modes derived from them) in which the default predicate
+  never re-indents pasted text. Add here an indentation-sensitive mode that
+  Hel fails to recognize.
+
+** CJK
+
+- ~hel-cjk-word-separating-categories~, ~hel-cjk-word-combining-categories~ ::
+  Pairs of character categories that define word boundaries in CJK text. See
+  ~word-separating-categories~ and ~word-combining-categories~.
+
 * Faces
 
 - ~hel-normal-state-main-cursor~ :: Main cursor face when Hel in *Normal* state.
+  By default it follows the ~cursor~ face of the theme.
 
 - ~hel-insert-state-main-cursor~ :: Main cursor face when Hel in *Insert* state.
 
@@ -158,11 +305,37 @@ the structure and examples.
 - ~hel-search-highlight~ ::
   Face for highlighting matches during interactive search with =/=, =?=, =*=, =M-*=, =n=, =N=.
 
+- ~hel-normal-state-tag~, ~hel-insert-state-tag~, ~hel-emacs-state-tag~ ::
+  Faces of the state tags in the mode line.
+
+Only the ~:background~ attribute of the main cursor faces is used.
+
+* Hooks
+
+Every state has a pair of hooks that run when Hel enters and leaves it:
+
+- ~hel-normal-state-enter-hook~, ~hel-normal-state-exit-hook~
+- ~hel-insert-state-enter-hook~, ~hel-insert-state-exit-hook~
+- ~hel-emacs-state-enter-hook~, ~hel-emacs-state-exit-hook~
+
+#+begin_src emacs-lisp
+(add-hook 'hel-insert-state-exit-hook #'my-save-buffer-if-visiting-file)
+#+end_src
+
 * API
 
 - ~hel-define-state~ ::
   Hel uses this macro to define its built-in states. You can also use it
   to create your own Hel state. See its documentation for more details.
+
+- ~hel-state-property~ ::
+  Read a property of a state: its keymap, cursor, mode line tag. It is
+  a generalized variable, so you can change a property with ~setf~:
+
+  #+begin_src emacs-lisp
+  ;; Hollow orange cursor in Emacs state.
+  (setf (hel-state-property 'emacs :cursor) '(hollow "orange"))
+  #+end_src
 
 - ~hel-define-command~ ::
   A wrapper around the ~defun~ macro that additionally accepts several keyword

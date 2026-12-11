@@ -524,5 +524,37 @@ and turns `hel-multiple-cursors-mode' off."
     (should-not (memq #'hel--refresh-main-cursor-color
                       after-make-frame-functions))))
 
+;;; Documentation
+
+(defconst hel-test--directory
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory of this file.")
+
+(ert-deftest hel-test-customization-doc-is-in-sync ()
+  "docs/customization.org names only existing symbols and all user options."
+  (let ((file (expand-file-name
+               "../docs/customization.org"
+               hel-test--directory))
+        documented unknown missing)
+    (with-temp-buffer
+      (insert-file-contents file)
+      (while (re-search-forward "~\\(hel-[^~ ]+\\)~" nil t)
+        (cl-pushnew (intern (match-string 1)) documented)))
+    (dolist (symbol documented)
+      (unless (or (boundp symbol) (fboundp symbol) (facep symbol))
+        (push symbol unknown)))
+    (should-not unknown)
+    (mapatoms
+     (lambda (symbol)
+       (when (and (string-prefix-p "hel-" (symbol-name symbol))
+                  (custom-variable-p symbol)
+                  (not (memq symbol documented))
+                  ;; Hooks of the minor modes.
+                  (not (string-suffix-p "-hook" (symbol-name symbol)))
+                  ;; Has no effect at present.
+                  (not (eq symbol 'hel-want-C-hjkl-keys)))
+         (push symbol missing))))
+    (should-not missing)))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here
