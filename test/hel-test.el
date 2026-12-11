@@ -538,20 +538,33 @@ and turns `hel-multiple-cursors-mode' off."
           (hel-set-region (point-max) (point-min))
         (hel-set-region (point-min) (point-max)))
       (hel-construct-search-pattern)
-      (should (equal (get-register '/) "\\bfoo bar\nbaz qux\n")))))
+      (should (equal (get-register ?/) "\\bfoo bar\nbaz qux\n")))))
 
 (ert-deftest hel-test-construct-search-pattern-word-boundaries ()
   "`*' adds a word boundary only where the selection ends a word."
   (hel-test-with-buffer "foo foobar"
     (hel-set-region 1 4)
     (hel-construct-search-pattern)
-    (should (equal (get-register '/) "\\bfoo\\b"))
+    (should (equal (get-register ?/) "\\bfoo\\b"))
     (hel-set-region 5 8)
     (hel-construct-search-pattern)
-    (should (equal (get-register '/) "\\bfoo"))
+    (should (equal (get-register ?/) "\\bfoo"))
     (hel-set-region 8 11)
     (hel-construct-search-pattern)
-    (should (equal (get-register '/) "bar\\b"))))
+    (should (equal (get-register ?/) "bar\\b"))))
+
+(ert-deftest hel-test-search-register-is-a-character ()
+  "The search register is keyed by a character, like any other register.
+Commands that sort `register-alist' fail on a non-character key."
+  (let ((register-alist nil))
+    (hel-test-with-buffer "foo bar foo"
+      (hel-set-region 1 4)
+      (hel-construct-search-pattern)
+      (set-register ?a "bar")
+      (should (equal (get-register ?/) "\\bfoo\\b"))
+      (should (cl-every #'characterp (mapcar #'car register-alist)))
+      (should (equal (hel-last-search-pattern)
+                     (hel-pcre-to-elisp "\\bfoo\\b"))))))
 
 ;;; Integration
 

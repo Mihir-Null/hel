@@ -49,16 +49,19 @@
         (history-add-new-input nil))
     (read-string prompt nil 'hel-regex-history nil t)))
 
+(defconst hel-search-register ?/
+  "Register that holds the last search pattern.")
+
 (defun hel-add-to-regex-history (regex)
   (when (length> regex 2) ;; Reduce the noise level.
     (let ((history-delete-duplicates t))
       (add-to-history 'hel-regex-history regex hel-regex-history-max)))
-  (set-register '/ regex)
+  (set-register hel-search-register regex)
   (message "Register / set: %s" regex))
 
 (defun hel-last-search-pattern ()
   "Return regexp from \"/\" register."
-  (if-let* ((pattern (get-register '/))
+  (if-let* ((pattern (get-register hel-search-register))
             ((stringp pattern))
             ((not (string-empty-p pattern))))
       (hel-pcre-to-elisp pattern)
