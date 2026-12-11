@@ -282,6 +282,11 @@ insensitive  Always ignore case."
                  (const :tag "Case-insensitive" insensitive))
   :group 'hel)
 
+(defcustom hel-search-wrap-message t
+  "If non-nil, \\`n' and \\`N' tell when the search wraps around the buffer."
+  :type 'boolean
+  :group 'hel)
+
 (defcustom hel-regex-history-max 16
   "Maximum length of regexp search ring before oldest elements are thrown away."
   :type 'integer

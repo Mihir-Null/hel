@@ -683,6 +683,36 @@ Commands that sort `register-alist' fail on a non-character key."
   (and (use-region-p)
        (list (region-beginning) (region-end))))
 
+(ert-deftest hel-test-search-next-feedback ()
+  "`n' and `N' report a wrapped search and a pattern without matches."
+  (let ((register-alist nil)
+        (hel-search-wrap-message t)
+        last-message)
+    (cl-letf (((symbol-function 'message)
+               (lambda (format-string &rest args)
+                 (setq last-message
+                       (and format-string
+                            (apply #'format-message format-string args))))))
+      (hel-test-with-buffer "foo bar foo"
+        (cl-flet ((search (count)
+                    (setq last-message nil)
+                    (hel-search-next count)
+                    (list (region-beginning) (region-end) last-message)))
+          (set-register ?/ "foo")
+          (should (equal (search 1) '(1 4 nil)))
+          (should (equal (search 1) '(9 12 nil)))
+          (should (equal (search 1)
+                         '(1 4 "Search wrapped around the buffer")))
+          (should (equal (search -1)
+                         '(9 12 "Search wrapped around the buffer")))
+          (should (equal (search -1) '(1 4 nil)))
+          (let ((hel-search-wrap-message nil))
+            (should (equal (search -1) '(9 12 nil))))
+          (set-register ?/ "nomatch")
+          (should (equal (cadr (should-error (search 1) :type 'user-error))
+                         "No matches for: nomatch"))
+          (should (equal (hel-test--region) '(9 12))))))))
+
 (ert-deftest hel-test-search-case ()
   "`hel-search-case' controls the case sensitivity of the search."
   (let ((register-alist nil))

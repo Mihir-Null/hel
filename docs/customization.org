@@ -100,6 +100,10 @@ options run code when they change, which plain ~setq~ skips.
   ignore case unless the pattern has an uppercase letter, as in Helix;
   ~sensitive~ — always match case; ~insensitive~ — always ignore case.
 
+- ~hel-search-wrap-message~ ::
+  If non-nil (default), =n= and =N= tell in the echo area when the search
+  wraps around the buffer.
+
 - ~hel-regex-history-max~ ::
   Maximum length of regexp search ring before oldest elements are discarded.
   Used with =/=, =?=, =*=, =M-*=, =n=, =N= commands. Default: 16.

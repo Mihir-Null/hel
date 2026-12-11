@@ -577,7 +577,8 @@ index in `hel-search-counter' depends on point.")
           (hel-search-session-restart ss regexp))
       (hel-search-start regexp))
     ;;
-    (let ((region-dir (if (use-region-p) (hel-region-direction) 1)))
+    (let ((region-dir (if (use-region-p) (hel-region-direction) 1))
+          found wrapped)
       (hel-recenter-point-on-jump
         (hel-motion-loop (dir count)
           (when-let* ((pos (if (use-region-p)
@@ -586,10 +587,21 @@ index in `hel-search-counter' depends on point.")
                       (match (hel-search-session-next-match-from-pos
                               hel-search--session pos dir)))
             (-let [(_ start end closed-overlays) match]
+              (setq found t)
+              ;; A match on the other side of POS was found past the
+              ;; buffer boundary.
+              (when (if (< dir 0) (< pos end) (< start pos))
+                (setq wrapped t))
               (when (and hel--extend-selection (use-region-p))
                 (hel-create-fake-cursor-from-point))
               (hel-set-region start end region-dir)
-              (-each closed-overlays #'hel-open-overlay))))))))
+              (-each closed-overlays #'hel-open-overlay)))))
+      (cond ((not found)
+             (user-error "No matches for: %s"
+                         (get-register hel-search-register)))
+            ((and wrapped hel-search-wrap-message)
+             (let ((message-log-max nil))
+               (message "Search wrapped around the buffer")))))))
 
 ;; N
 (hel-define-command hel-search-previous (count)
