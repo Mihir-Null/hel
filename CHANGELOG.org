@@ -3,6 +3,157 @@
 
 - =mst=, =mdt=, =mrt= — surround functionality for XML/HTML tags.
 
+- ~hel-search-case~ option for =/=, =?=, =n=, =N=, =*= and the regexps of =s=, =S=,
+  =K=, =M-K=: ~nil~ (default, follow ~case-fold-search~), ~smart~ (as in Helix),
+  ~sensitive~ or ~insensitive~.
+
+- =f=, =F=, =t=, =T= accept a count (=3fx=) and say when the character is not
+  found. New options ~hel-find-char-scope~ (~window~ by default, ~line~ or
+  ~buffer~) and ~hel-find-char-max-hints~ (default 16).
+
+- =[ j= / =] j= jump backward / forward in the mark ring and =[ J= / =] J= in the
+  global mark ring, for terminals that cannot send =C-i=, =C-S-o= and =C-S-i=.
+
+- ~hel-scroll-animate~ option — ~nil~ makes the scroll commands jump without
+  animation. A scroll duration option set to 0 does the same for one kind of
+  scroll.
+
+- ~hel-scroll-eye-level-fraction~ option — where =zz= puts the current line
+  (default 0.2).
+
+- ~hel-paste-indent-predicate~ and ~hel-paste-no-indent-modes~ options — decide
+  whether pasted text is re-indented (see Changed).
+
+- ~hel-unknown-command-action~ option — what happens with a command Hel does
+  not know when there are multiple cursors: ~ask~ (default), ~once~, ~all~ or
+  a predicate function.
+
+- ~hel-forget-multiple-cursors-choice~ command — take back a remembered answer
+  to the "Do COMMAND for all cursors?" question.
+
+- ~hel-refresh-keymaps~ command — make Hel notice new state bindings at once.
+
+- Mode line tag options ~hel-normal-state-tag~, ~hel-insert-state-tag~,
+  ~hel-emacs-state-tag~ (default ~nil~), the ~hel-emacs-state-tag~ face, and
+  ~hel-mode-line-show-state-tag~ to keep Hel out of ~mode-line-format~.
+
+- ~hel-want-C-i-C-m-distinct~ option — whether =C-i= and =C-m= are distinguished
+  from =TAB= and =RET= in GUI frames (default ~t~).
+
+- ~hel-manage-scroll-settings~ option — whether ~hel-mode~ sets (and later
+  restores) ~scroll-conservatively~ and ~scroll-margin~ (default ~t~).
+
+- An ERT suite and a byte-compile check: =test/run.sh= and =test/compile.sh=,
+  also run in CI.
+
+** Changed
+
+- *[CHANGED DEFAULT]*
+  =>= and =<= shift by one indentation step instead of one column. The step is
+  the new ~hel-indent-offset~ option: by default ~tab-width~ when
+  ~indent-tabs-mode~ is on, otherwise ~standard-indent~. Set it to 1 for the
+  old behavior, or to a function to follow the indentation variable of
+  a major mode.
+
+- *[CHANGED DEFAULT]*
+  =n= and =N= say "Search wrapped around the buffer" when the search wraps
+  (turn it off with ~hel-search-wrap-message~) and signal "No matches for:
+  PATTERN" when nothing matches. Before they did both silently.
+
+- *[CHANGED DEFAULT]*
+  Pasting (=p=, =P=, =R=) no longer re-indents the text in modes where the
+  indentation carries meaning: Python, Makefiles, Haskell, Nix and other
+  modes that set ~electric-indent-inhibit~ or indent relative to the previous
+  line. Set ~hel-paste-indent-predicate~ to ~t~ for the old behavior.
+
+- The search register is the ordinary character register =/= instead of
+  a symbol key, which broke ~consult-register~ and the register preview. The
+  pattern can now be inserted with =C-x r i /=.
+
+- ~hel-set-initial-state~ signals an error for an unknown state, accepts a list
+  of modes, and removes the setting when STATE is ~nil~.
+
+- ~hel-pcre-to-elisp~ returns ~nil~ for an invalid PCRE pattern instead of the
+  error message.
+
+- Loading Hel no longer changes ~repeat-exit-key~, the repeat map of ~undo~ or
+  the global =M-<down-mouse-1>= binding. ~hel-mode~ applies them when turned
+  on, restores them when turned off, and keeps a ~repeat-exit-key~ you have
+  set.
+
+- ~hel-minor-modes-incompatible-with-multiple-cursors~ and
+  ~hel-fake-cursor-variables~ are now user options.
+
+- ~helheim-wdired-exit~ is renamed to ~hel-wdired-exit~; the old name is kept as
+  an obsolete alias.
+
+- ~hel-want-C-hjkl-keys~ is obsolete: nothing reads it.
+
+** Fixed
+
+- Search
+  - =*= signalled ~args-out-of-range~ on a multi-line selection touching the
+    start or the end of the buffer (for example =%= then =*=).
+  - An invalid PCRE pattern is no longer searched for as the literal text
+    "Invalid regexp: ...", half-typed patterns no longer fill =*Messages*=, and
+    =n= / =N= report an invalid pattern instead of doing nothing.
+  - The "Register / set" message after each search is no longer logged to
+    =*Messages*=.
+
+- Multiple cursors
+  - =C-g= at the "Do COMMAND for all cursors?" question is no longer remembered
+    as "run once".
+  - Declining the ~hel-max-cursors-number~ prompt leaves multiple cursors mode
+    cleanly instead of leaving it on with no cursors.
+  - The whitelist file is written without running ~emacs-lisp-mode~ hooks,
+    with a stable layout, and an unwritable file no longer breaks the command.
+  - =zz= bound to ~hel-scroll-line-to-center~ no longer asks whether to run for
+    all cursors.
+  - =zn= with multiple cursors narrows to the main selection and removes the
+    other cursors.
+
+- Keys and states
+  - The first ~hel-keymap-set~ ~:state~ binding added to a keymap works at once
+    in existing buffers.
+  - In GUI frames =C-i= and =C-m= act as =TAB= and =RET= wherever =C-<i>= / =C-<m>=
+    are not bound, so =C-x C-m=, =C-c C-m= and =C-m= in the minibuffer work again.
+  - The initial state set for a mode also applies to the tree-sitter modes
+    that declare it as a parent (~python-mode~ → ~python-ts-mode~), and
+    reloading Hel no longer forgets the registered modes.
+  - Leaving ~magit-blame-mode~ or a diff-hl inline hunk restores the initial
+    state of the buffer instead of forcing Normal state.
+  - =i=, =a=, =I=, =A=, =c= work in comint buffers whose process has exited.
+  - wdired =<up>= and =<down>= were swapped.
+  - ~hel-keymap-set~ and ~hel-keymap-global-set~ are no longer offered by =M-x=
+    before Hel is loaded.
+
+- Options
+  - ~hel-want-zz-scroll-to-center~ and the three state cursor type options
+    take effect whenever they are set, not only before Hel is loaded.
+  - The customize types of ~hel-bar-fake-cursor~, ~hel-max-cursors-number~ and
+    the scroll duration options no longer reject valid values.
+  - Disabling ~hel-mode~ restores your ~scroll-conservatively~ and
+    ~scroll-margin~ instead of the Emacs defaults.
+  - Under a daemon the Normal state cursor color is taken from the theme when
+    the first graphical frame appears.
+
+- Editing and windows
+  - =J= on the last line no longer joins it into the previous line or deletes
+    the final newline of the buffer.
+  - =~=, =gu=, =gU= stop at the end of the buffer instead of signalling
+    ~end-of-buffer~.
+  - Surround, indent, blank-line, align and rotate-content commands fail at
+    once in a read-only buffer instead of prompting first.
+  - =C-w q= keeps the window when the buffer kill is refused, and no longer
+    errors on the only window or the only tab; =C-w c= no longer tries to
+    close the only tab.
+  - =zw= returns from a =zn= clone even after the clone was widened.
+  - Eldoc refreshes after =gh=, ={=, =}=, =C-o=, =C-i=.
+
+- Docs: [[file:docs/customization.org][docs/customization.org]] lists every user option, face, state hook and
+  the multiple-cursors command API (a test keeps it in sync); missing command
+  docstrings were added.
+
 * [0.13.0]
 ** Added
 
