@@ -292,7 +292,7 @@ If no function at point select COUNT next functions."
 
 ;; [f (alternative version)
 (hel-define-command hel-mark-function-backward (count)
-  "Select from point to the end of the function (or COUNT-th next functions).
+  "Select from point to the start of the function (or COUNT-th previous one).
 If no function at point select COUNT previous functions."
   :multiple-cursors t
   :merge-selections t
@@ -669,6 +669,7 @@ Without selection delete COUNT characters after point."
 
 ;; C-w in insert state
 (hel-define-command hel-delete-backward-word ()
+  "Delete the text from point back to the start of the word."
   :multiple-cursors t
   (interactive "*")
   (delete-region (point) (progn
@@ -1013,6 +1014,7 @@ When called interactively — toggle extending selection."
 
 ;; %
 (hel-define-command hel-mark-whole-buffer ()
+  "Select the whole buffer and remove all other cursors."
   :multiple-cursors nil
   (interactive)
   (hel-disable-multiple-cursors-mode)
@@ -1388,6 +1390,7 @@ already there."
 
 ;; miw
 (hel-define-command hel-mark-inner-word (count)
+  "Select COUNT words at point without the surrounding whitespace."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1395,6 +1398,8 @@ already there."
 
 ;; miW
 (hel-define-command hel-mark-inner-WORD (count)
+  "Select COUNT WORDs at point without the surrounding whitespace.
+A WORD is a sequence of non-blank characters."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1402,6 +1407,7 @@ already there."
 
 ;; maw
 (hel-define-command hel-mark-a-word ()
+  "Select the word at point with the whitespace next to it."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1409,6 +1415,8 @@ already there."
 
 ;; maW
 (hel-define-command hel-mark-a-WORD ()
+  "Select the WORD at point with the whitespace next to it.
+A WORD is a sequence of non-blank characters."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1416,6 +1424,7 @@ already there."
 
 ;; mis
 (hel-define-command hel-mark-inner-sentence (count)
+  "Select COUNT sentences at point."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1423,6 +1432,8 @@ already there."
 
 ;; mas
 (hel-define-command hel-mark-a-sentence (&optional thing)
+  "Select the sentence at point with the whitespace next to it.
+THING is the thing to select instead of the sentence."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1446,6 +1457,7 @@ already there."
 
 ;; mip
 (hel-define-command hel-mark-inner-paragraph (count)
+  "Select COUNT paragraphs at point."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1455,6 +1467,7 @@ already there."
 
 ;; map
 (hel-define-command hel-mark-a-paragraph (count)
+  "Select COUNT paragraphs at point with the blank lines next to them."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1464,6 +1477,7 @@ already there."
 
 ;; mif
 (hel-define-command hel-mark-inner-function (count)
+  "Select COUNT functions at point."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1474,6 +1488,7 @@ already there."
 
 ;; maf
 (hel-define-command hel-mark-a-function (count)
+  "Select COUNT functions at point with the blank lines next to them."
   :multiple-cursors t
   :merge-selections t
   (interactive "p")
@@ -1509,6 +1524,7 @@ already there."
 
 ;; mi"
 (hel-define-command hel-mark-inner-double-quoted ()
+  "Select the text inside the double quotes around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1517,6 +1533,7 @@ already there."
 
 ;; ma"
 (hel-define-command hel-mark-a-double-quoted ()
+  "Select the double-quoted text around point with the quotes."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1525,6 +1542,7 @@ already there."
 
 ;; mi'
 (hel-define-command hel-mark-inner-single-quoted ()
+  "Select the text inside the single quotes around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1533,6 +1551,7 @@ already there."
 
 ;; ma'
 (hel-define-command hel-mark-a-single-quoted ()
+  "Select the single-quoted text around point with the quotes."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1541,6 +1560,7 @@ already there."
 
 ;; mi`
 (hel-define-command hel-mark-inner-back-quoted ()
+  "Select the text inside the backquotes around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1549,6 +1569,7 @@ already there."
 
 ;; ma`
 (hel-define-command hel-mark-a-back-quoted ()
+  "Select the backquoted text around point with the backquotes."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1557,6 +1578,7 @@ already there."
 
 ;; mi( mi)
 (hel-define-command hel-mark-inner-paren ()
+  "Select the text inside the parentheses around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1565,6 +1587,7 @@ already there."
 
 ;; ma( ma)
 (hel-define-command hel-mark-a-paren ()
+  "Select the text around point with the parentheses that enclose it."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1573,6 +1596,7 @@ already there."
 
 ;; mi[ mi]
 (hel-define-command hel-mark-inner-bracket ()
+  "Select the text inside the square brackets around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1581,6 +1605,7 @@ already there."
 
 ;; ma[ ma]
 (hel-define-command hel-mark-a-bracket ()
+  "Select the text around point with the square brackets that enclose it."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1589,6 +1614,7 @@ already there."
 
 ;; mi{ mi}
 (hel-define-command hel-mark-inner-curly ()
+  "Select the text inside the curly braces around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1597,6 +1623,7 @@ already there."
 
 ;; ma{ ma}
 (hel-define-command hel-mark-a-curly ()
+  "Select the text around point with the curly braces that enclose it."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1605,6 +1632,7 @@ already there."
 
 ;; mi< mi>
 (hel-define-command hel-mark-inner-angle ()
+  "Select the text inside the angle brackets around point."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1613,6 +1641,7 @@ already there."
 
 ;; ma< ma>
 (hel-define-command hel-mark-an-angle ()
+  "Select the text around point with the angle brackets that enclose it."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1620,6 +1649,8 @@ already there."
     (hel-set-region beg end)))
 
 (hel-define-command hel-mark-inner-surround ()
+  "Select the text inside the pair of the typed character around point.
+The character is the last key of the key sequence that ran the command."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1631,6 +1662,8 @@ already there."
       (hel-set-region beg end))))
 
 (hel-define-command hel-mark-a-surround ()
+  "Select the text around point with the pair of the typed character.
+The character is the last key of the key sequence that ran the command."
   :multiple-cursors t
   :merge-selections t
   (interactive)
@@ -1932,6 +1965,7 @@ If the current buffer is not an indirect buffer, works like `widen'."
 
 ;; C-w :
 (hel-define-command hel-execute-extended-command-other-window ()
+  "Read a command name and run it so that it displays in another window."
   :multiple-cursors nil
   (interactive)
   (other-window-prefix)
@@ -1939,6 +1973,8 @@ If the current buffer is not an indirect buffer, works like `widen'."
 
 ;; C-w C-:
 (hel-define-command hel-execute-extended-command-for-buffer-other-window ()
+  "Read a command relevant for the current buffer and run it so that it
+displays in another window."
   :multiple-cursors nil
   (interactive)
   (other-window-prefix)

@@ -271,8 +271,8 @@ and fake ones."
 ;; C-f
 (hel-define-command hel-scroll-page-down (&optional count)
   "Smoothly scroll the window COUNT pages downwards.
-If multiple cursors are active, rotate the main selection forward COUNT times
-instead."
+If multiple cursors are active, stop scrolling before the main cursor
+would leave the window, so that no cursor moves."
   :multiple-cursors nil
   (interactive "p")
   (or count (setq count 1))
@@ -286,8 +286,8 @@ instead."
 ;; C-b
 (hel-define-command hel-scroll-page-up (&optional count)
   "Smoothly scroll the window COUNT pages upwards.
-If multiple cursors are active, rotate the main selection COUNT times
-backward instead."
+If multiple cursors are active, stop scrolling before the main cursor
+would leave the window, so that no cursor moves."
   :multiple-cursors nil
   (interactive "p")
   (or count (setq count 1))
