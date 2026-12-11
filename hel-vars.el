@@ -37,7 +37,7 @@
 (defgroup hel nil
   "Hel emulation."
   :group 'emulations
-  :prefix 'hel-)
+  :prefix "hel-")
 
 (defmacro hel-defvar-permanent-local (symbol &optional initvalue docstring)
   "The same as `defvar-local' but additionaly marks SYMBOL as permanent
@@ -446,13 +446,15 @@ each time, so changing this option takes effect immediately."
                  (function :tag "Predicate taking the command"))
   :group 'hel)
 
-(defvar hel-minor-modes-incompatible-with-multiple-cursors
+(defcustom hel-minor-modes-incompatible-with-multiple-cursors
   '(corfu-mode
     company-mode
     flyspell-mode
     prettify-symbols-mode)
   "List of minor-modes that will be temporarily disabled while there are more
-then one cursor in the buffer.")
+then one cursor in the buffer."
+  :type '(repeat (symbol :tag "Minor mode"))
+  :group 'hel)
 
 ;; TODO: add examples with `elisp-demos' package
 (defvar-local hel-surround-alist
@@ -504,7 +506,14 @@ then one cursor in the buffer.")
                       (hel-surround-4-bounds-of-html-tag-at-point)))))
   "Alist of (KEY . SPEC) elements for Hel surround functionality.
 
-This variable is buffer-local so that users can modify it from major-mode hooks.
+This variable is buffer-local so that users can modify it from major-mode hooks:
+
+  (add-hook \\='org-mode-hook
+            (lambda ()
+              (setf (alist-get ?~ hel-surround-alist)
+                    \\='(:insert (\"~\" . \"~\") :remove (\"~\" . \"~\")))))
+
+To change it for all buffers, modify its default value: see `setq-default'.
 
 KEY is a character, SPEC is a plist with ideologically 2 group of keys:
 
@@ -711,7 +720,7 @@ Default value is 0 - scroll half the screen.")
 (defvar hel-commands-to-run-once nil
   "Commands to execute only once while multiple cursors are active.")
 
-(defvar hel-fake-cursor-variables
+(defcustom hel-fake-cursor-variables
   '(transient-mark-mode ; for `region-active-p'
     mark-active
     mark-ring
@@ -732,7 +741,12 @@ Default value is 0 - scroll half the screen.")
     dabbrev--last-expansion
     dabbrev--last-expansion-location
     dabbrev--last-table)
-  "A list of variables that are tracked on a per-cursor basis.")
+  "A list of variables that are tracked on a per-cursor basis.
+Each fake cursor keeps its own value of these variables. Add here the
+variables a command uses to carry its state from one invocation to the
+next, to make it work with multiple cursors."
+  :type '(repeat (symbol :tag "Variable"))
+  :group 'hel)
 
 (defvar hel--whitelist-file-loaded nil
   "Non-nil when `hel-whitelist-file' file has already been loaded.")
