@@ -362,8 +362,8 @@ backward instead."
 ;; zz (Vim version)
 (hel-define-command hel-scroll-line-to-center ()
   "Smoothly scroll current line to the center of the window."
-  (interactive)
   :multiple-cursors nil
+  (interactive)
   (let* ((posn-y-target (ceiling (/ (window-body-height nil t) 2)))
          (y-at-point (or (cdr (posn-x-y (posn-at-point)))
                          0)) ;; because sometimes `posn-at-point' returns nil
