@@ -802,7 +802,7 @@ field widgets (like `Custom-mode' or `notmuch-hello-mode')."
             (when hel-local-mode
               (if diff-hl-show-hunk-inline-transient-mode
                   (hel-emacs-state)
-                (hel-normal-state)))))
+                (hel-switch-to-initial-state)))))
 
 (with-eval-after-load 'diff-hl-show-hunk-inline
   (hel-keymap-set diff-hl-show-hunk-inline-transient-mode-map
@@ -863,7 +863,7 @@ recorded action on it, suppressing confirmations and restarts."
             (when hel-local-mode
               (if magit-blame-mode
                   (hel-emacs-state)
-                (hel-normal-state)))))
+                (hel-switch-to-initial-state)))))
 
 ;;;; tempel
 

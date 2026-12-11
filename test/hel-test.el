@@ -934,6 +934,21 @@ Commands that sort `register-alist' fail on a non-character key."
             (should (equal repeat-exit-key "RET"))))
       (setq repeat-exit-key exit-key))))
 
+(ert-deftest hel-test-magit-blame-restores-initial-state ()
+  "Leaving `magit-blame-mode' restores the initial state of the buffer."
+  (defvar magit-blame-mode)
+  (dolist (mode '(text-mode special-mode))
+    (hel-test-with-buffer "foo"
+      (funcall mode)
+      (hel-local-mode 1)
+      (let ((initial hel-state)
+            (magit-blame-mode t))
+        (hel-magit-blame-h)
+        (should (eq hel-state 'emacs))
+        (setq magit-blame-mode nil)
+        (hel-magit-blame-h)
+        (should (eq hel-state initial))))))
+
 ;;; Documentation
 
 (defconst hel-test--directory
