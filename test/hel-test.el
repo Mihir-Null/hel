@@ -562,6 +562,28 @@ and turns `hel-multiple-cursors-mode' off."
       (hel-indent-right 1)
       (should (equal (buffer-string) "\tfoo\n")))))
 
+(defun hel-test--join-line (content line)
+  "Call `hel-join-line' on LINE of a buffer with CONTENT; return the text."
+  (hel-test-with-buffer content
+    (forward-line (1- line))
+    (hel-join-line)
+    (buffer-string)))
+
+(ert-deftest hel-test-join-line ()
+  "`J' joins the next line and does nothing on the last line."
+  (should (equal (hel-test--join-line "a\nb\nc" 1) "a b\nc"))
+  (should (equal (hel-test--join-line "a\n  b\n" 1) "a b\n"))
+  ;; The last line has nothing to join with.
+  (should (equal (hel-test--join-line "a\nb" 2) "a\nb"))
+  ;; The final newline is kept.
+  (should (equal (hel-test--join-line "a\nb\n" 2) "a\nb\n"))
+  (should (equal (hel-test--join-line "a\n" 1) "a\n"))
+  ;; A selection of several lines is joined into one.
+  (hel-test-with-buffer "a\nb\nc"
+    (hel-set-region (point-min) (point-max))
+    (hel-join-line)
+    (should (equal (buffer-string) "a b c"))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()

@@ -835,20 +835,32 @@ forward)."
                              1)))
                     (if (> n 1) (1- n) n))))
       (when region? (goto-char (region-beginning)))
-      ;; All these `let' bindings moves point.
-      (let ((in-comment? (progn (move-beginning-of-line nil)
-                                (skip-chars-forward " \t")
-                                (hel-comment-at-pos-p (point))))
-            (ubeg (progn (forward-line 1)
-                         (line-beginning-position)))
-            (uend (progn (forward-line (1- count))
-                         (line-end-position))))
-        (when in-comment?
-          (uncomment-region ubeg uend)))
-      (dotimes (_ count)
-        (forward-line 0)
-        (delete-char -1)
-        (fixup-whitespace)))))
+      ;; Do not count the lines that do not exist: on the last line of the
+      ;; buffer there is nothing to join. The empty line after the final
+      ;; newline is not a line either.
+      (setq count (save-excursion
+                    (let ((n 0))
+                      (while (and (< n count)
+                                  (zerop (forward-line 1))
+                                  (bolp)
+                                  (not (eobp)))
+                        (cl-incf n))
+                      n)))
+      (when (< 0 count)
+        ;; All these `let' bindings moves point.
+        (let ((in-comment? (progn (move-beginning-of-line nil)
+                                  (skip-chars-forward " \t")
+                                  (hel-comment-at-pos-p (point))))
+              (ubeg (progn (forward-line 1)
+                           (line-beginning-position)))
+              (uend (progn (forward-line (1- count))
+                           (line-end-position))))
+          (when in-comment?
+            (uncomment-region ubeg uend)))
+        (dotimes (_ count)
+          (forward-line 0)
+          (delete-char -1)
+          (fixup-whitespace))))))
 
 ;; <
 (hel-define-command hel-indent-left (count)
