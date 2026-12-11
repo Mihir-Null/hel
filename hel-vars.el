@@ -581,6 +581,11 @@ non-nil; MODE is t for a keymap that has no such variable.")
 (hel-defvar-permanent-local hel--keymap-fingerprint-length 0
   "Number of significant slots in `hel--keymap-fingerprint'.")
 
+(defvar hel--nested-keymap-tick 0
+  "Incremented each time a Hel state keymap is nested into another keymap.
+Part of the `hel--keymap-fingerprint', so that every buffer picks the new
+keymap up after its next command.")
+
 (hel-defvar-permanent-local hel-state nil
   "The current Hel state.")
 

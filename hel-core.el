@@ -520,7 +520,7 @@ It is likely that you need `hel-maybe-update-active-keymaps' instead."
 
 (defun hel--keymap-fingerprint-changed-p ()
   "Return non-nil if `hel-mode-map-alist' must be rebuilt."
-  (let* ((needed (+ 10 (* 2 (+ (length minor-mode-overriding-map-alist)
+  (let* ((needed (+ 11 (* 2 (+ (length minor-mode-overriding-map-alist)
                                (length minor-mode-map-alist)))))
          (vec (if (and hel--keymap-fingerprint
                        (<= needed (length hel--keymap-fingerprint)))
@@ -543,6 +543,7 @@ It is likely that you need `hel-maybe-update-active-keymaps' instead."
       ;; Every source `current-active-maps' is built from, plus some extra
       ;; that `hel-update-active-keymaps' reads.
       (record hel-state)
+      (record hel--nested-keymap-tick)
       (record hel-multiple-cursors-mode)
       (record (bound-and-true-p edebug-mode))
       (record hel-overriding-local-map)
@@ -610,7 +611,20 @@ keymap will be ignored."
                             (format "%s state" state)))))
     (hel-set-keymap-prompt hel-map prompt)
     (define-key keymap key hel-map)
+    ;; KEYMAP itself remains the same object, so tell the buffers where
+    ;; it is active that there is a new keymap to collect.
+    (cl-incf hel--nested-keymap-tick)
     hel-map))
+
+(defun hel-refresh-keymaps ()
+  "Rebuild the active Hel keymaps in all buffers.
+Hel does it by itself after each command when needed. Use this command
+if a keybinding you have just defined does not work."
+  (interactive)
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when hel-local-mode
+        (hel-update-active-keymaps)))))
 
 (defun hel-set-keymap-prompt (keymap prompt)
   "Set the prompt-string of the KEYMAP to PROMPT."

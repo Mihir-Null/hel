@@ -238,5 +238,25 @@ and turns `hel-multiple-cursors-mode' off."
     (let ((hel-use-pcre-regex nil))
       (should (equal "foo(bar" (hel-pcre-to-elisp "foo(bar"))))))
 
+;;; Keymaps
+
+(define-derived-mode hel-test-mode fundamental-mode "Hel-Test")
+
+(ert-deftest hel-test-first-state-binding-in-live-buffer ()
+  "The first state binding added to a keymap works in existing buffers."
+  (let ((hel-test-mode-map (make-sparse-keymap)))
+    (hel-test-with-buffer ""
+      (hel-test-mode)
+      (hel-switch-state 'normal)
+      (hel--post-command-hook)
+      (should-not (eq 'hel-test--cmd (key-binding "Q")))
+      (hel-keymap-set hel-test-mode-map :state 'normal "Q" #'hel-test--cmd)
+      (hel--post-command-hook)
+      (should (eq 'hel-test--cmd (key-binding "Q")))
+      ;; A different state.
+      (hel-keymap-set hel-test-mode-map :state 'insert "C-c q" #'hel-test--cmd)
+      (hel-switch-state 'insert)
+      (should (eq 'hel-test--cmd (key-binding (kbd "C-c q")))))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here
