@@ -402,5 +402,47 @@ and turns `hel-multiple-cursors-mode' off."
       (set-face-attribute 'hel-normal-state-main-cursor nil
                           :background original))))
 
+;;; Mode line
+
+(ert-deftest hel-test-state-mode-line-tags ()
+  "State tags come from the user options."
+  (should (equal " NORMAL" (hel-state-mode-line-tag 'normal)))
+  (should (eq 'hel-normal-state-tag
+              (get-text-property 0 'face (hel-state-mode-line-tag 'normal))))
+  (should-not (hel-state-mode-line-tag 'emacs))
+  (let ((hel-normal-state-tag " <N>")
+        (hel-insert-state-tag nil)
+        (hel-emacs-state-tag " <E>"))
+    (should (equal " <N>" (hel-state-mode-line-tag 'normal)))
+    (should-not (hel-state-mode-line-tag 'insert))
+    (should (equal " <E>" (hel-state-mode-line-tag 'emacs)))
+    (should (eq 'hel-emacs-state-tag
+                (get-text-property 0 'face (hel-state-mode-line-tag 'emacs))))))
+
+(ert-deftest hel-test-mode-line-show-state-tag ()
+  "`hel-mode-line-show-state-tag' controls the section in `mode-line-format'."
+  (let ((section '(hel-local-mode (:eval (hel-state-mode-line-tag))))
+        (format (default-value 'mode-line-format))
+        (misc mode-line-misc-info))
+    (unwind-protect
+        (progn
+          (let ((hel-mode-line-show-state-tag t))
+            (hel-setup-mode-line)
+            (should (member section (default-value 'mode-line-format)))
+            (hel-setup-mode-line)
+            (should (= 1 (cl-count section (default-value 'mode-line-format)
+                                   :test #'equal))))
+          (let ((hel-mode-line-show-state-tag nil))
+            (hel-setup-mode-line)
+            (should-not (member section (default-value 'mode-line-format)))
+            (should (member '(hel-local-mode hel-mode-line-info)
+                            mode-line-misc-info)))
+          (hel-setup-mode-line :remove)
+          (should (equal format (default-value 'mode-line-format)))
+          (should-not (member '(hel-local-mode hel-mode-line-info)
+                              mode-line-misc-info)))
+      (setq-default mode-line-format format)
+      (setq mode-line-misc-info misc))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

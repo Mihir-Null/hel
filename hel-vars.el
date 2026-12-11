@@ -166,6 +166,10 @@ Hel is in Emacs state. All other attributes are ignored."
   "Face for the Insert state tag in the mode line."
   :group 'hel)
 
+(defface hel-emacs-state-tag '((t :inherit mode-line-emphasis))
+  "Face for the Emacs state tag in the mode line."
+  :group 'hel)
+
 ;;; Customizable variables
 
 (defvar hel-mode nil)
@@ -219,6 +223,37 @@ number of cursors and the search match counter from
   :type 'sexp
   :group 'hel)
 (put 'hel-mode-line-info 'risky-local-variable t)
+
+(declare-function hel-setup-mode-line "hel-core")
+
+(defcustom hel-mode-line-show-state-tag t
+  "If non-nil, show the Hel state tag at the beginning of the mode line.
+When nil, Hel does not touch `mode-line-format'. This is useful when your
+mode line displays the state by itself: see `hel-state-mode-line-tag'."
+  :type 'boolean
+  :group 'hel
+  :set (lambda (symbol value)
+         (set-default symbol value)
+         (when (and hel-mode (fboundp 'hel-setup-mode-line))
+           (hel-setup-mode-line))))
+
+(let ((type '(choice (const :tag "None" nil)
+                     (string :tag "Tag"))))
+  (defcustom hel-normal-state-tag " NORMAL"
+    "Mode line tag shown when Hel is in Normal state.
+Its face is `hel-normal-state-tag'."
+    :type type
+    :group 'hel)
+  (defcustom hel-insert-state-tag " INSERT"
+    "Mode line tag shown when Hel is in Insert state.
+Its face is `hel-insert-state-tag'."
+    :type type
+    :group 'hel)
+  (defcustom hel-emacs-state-tag nil
+    "Mode line tag shown when Hel is in Emacs state.
+Its face is `hel-emacs-state-tag'."
+    :type type
+    :group 'hel))
 
 (defcustom hel-regex-history-max 16
   "Maximum length of regexp search ring before oldest elements are thrown away."

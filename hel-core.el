@@ -449,14 +449,19 @@ into account."
                            (map-elt :modes))))))
 
 (defun hel-setup-mode-line (&optional remove?)
+  "Add Hel sections to the mode line, or remove them if REMOVE? is non-nil.
+The state tag is added only if `hel-mode-line-show-state-tag' is non-nil."
   ;; state tag
   (cl-symbol-macrolet
       ((section '(hel-local-mode (:eval (hel-state-mode-line-tag))))
        (modeline (default-value 'mode-line-format)))
-    (cond (remove?
-           (setq-default mode-line-format (remove section modeline)))
-          ((not (member section modeline))
-           (setq-default mode-line-format (cons section modeline)))))
+    ;; A custom mode line may be not a list.
+    (when (listp modeline)
+      (cond ((or remove? (not hel-mode-line-show-state-tag))
+             (when (member section modeline)
+               (setq-default mode-line-format (remove section modeline))))
+            ((not (member section modeline))
+             (setq-default mode-line-format (cons section modeline))))))
   ;; number of cursors, search info
   (let ((section '(hel-local-mode hel-mode-line-info)))
     (if remove?
@@ -464,7 +469,11 @@ into account."
       (add-to-list 'mode-line-misc-info section))))
 
 (cl-defun hel-state-mode-line-tag (&optional (state hel-state))
-  "Return the STATE tag for modeline."
+  "Return the STATE tag for modeline.
+The text is taken from the `:tag' property of STATE: for the built-in
+states these are the `hel-normal-state-tag', `hel-insert-state-tag' and
+`hel-emacs-state-tag' options. The face is `hel-STATE-state-tag' if such
+face exists."
   (when state
     (let ((tag (pcase (hel-state-property state :tag)
                  ((and (pred functionp) fun)
@@ -484,7 +493,7 @@ into account."
 
 (hel-define-state normal
   "Normal state."
-  :tag " NORMAL"
+  :tag (lambda () hel-normal-state-tag)
   :keymap (define-keymap :full t :suppress t)
   :cursor (list 'hel-normal-state-cursor-type ; variable
                 (lambda ()
@@ -494,7 +503,7 @@ into account."
 
 (hel-define-state insert
   "Insert state."
-  :tag " INSERT"
+  :tag (lambda () hel-insert-state-tag)
   :cursor (list 'hel-insert-state-cursor-type ; variable
                 'hel-insert-state-main-cursor) ; face
   :input-method t
@@ -514,6 +523,7 @@ into account."
 
 (hel-define-state emacs
   "Emacs state."
+  :tag (lambda () hel-emacs-state-tag)
   :cursor (list 'hel-emacs-state-cursor-type ; variable
                 'hel-emacs-state-main-cursor) ; face
   (setq hel--extend-selection nil)
