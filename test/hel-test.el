@@ -12,6 +12,10 @@
 (require 'cl-lib)
 (require 'hel)
 
+;; Keep `python-mode' quiet in the buffers that have no code to guess from.
+(defvar python-indent-guess-indent-offset)
+(setq python-indent-guess-indent-offset nil)
+
 ;; Batch Emacs starts with it off, and Hel selections need the active region.
 (transient-mark-mode 1)
 
