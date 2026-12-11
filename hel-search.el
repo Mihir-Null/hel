@@ -53,11 +53,15 @@
   "Register that holds the last search pattern.")
 
 (defun hel-add-to-regex-history (regex)
+  "Store REGEX in the search register and in the regexp history.
+A REGEX shorter than 3 characters is kept out of the history."
   (when (length> regex 2) ;; Reduce the noise level.
     (let ((history-delete-duplicates t))
       (add-to-history 'hel-regex-history regex hel-regex-history-max)))
   (set-register hel-search-register regex)
-  (message "Register / set: %s" regex))
+  ;; This runs on every search: keep it out of the *Messages* buffer.
+  (let ((message-log-max nil))
+    (message "Register / set: %s" regex)))
 
 (defun hel-last-search-pattern ()
   "Return regexp from \"/\" register."
