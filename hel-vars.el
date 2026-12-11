@@ -398,6 +398,21 @@ except those where indentation carries meaning and so cannot be recomputed."
                  (function :tag "Predicate"))
   :group 'hel)
 
+(defcustom hel-indent-offset nil
+  "Number of columns `hel-indent-right' (>) and `hel-indent-left' (<) shift by.
+
+nil       Use `tab-width' when `indent-tabs-mode' is on, otherwise
+          `standard-indent'.
+integer   Shift by that many columns. 1 gives the behavior of Hel 0.13
+          and older.
+function  Called with no arguments in the current buffer; should return
+          the number of columns. Use it to follow the indentation
+          variable of the major mode."
+  :type '(choice (const :tag "tab-width or standard-indent" nil)
+                 (integer :tag "Columns")
+                 (function :tag "Function"))
+  :group 'hel)
+
 (defcustom hel-reactivate-selection-after-insert-state t
   "When non-nil, the selection will be reactivated on exiting Insert state if it
 was active on entering it."

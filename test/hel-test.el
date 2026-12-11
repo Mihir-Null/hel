@@ -528,6 +528,40 @@ and turns `hel-multiple-cursors-mode' off."
     (should-not (memq #'hel--refresh-main-cursor-color
                       after-make-frame-functions))))
 
+;;; Commands
+
+(ert-deftest hel-test-indent-offset ()
+  "`>' and `<' shift by `hel-indent-offset' columns."
+  (hel-test-with-buffer "foo\nbar\n"
+    (setq-local indent-tabs-mode nil)
+    (let ((hel-indent-offset nil)
+          (standard-indent 4))
+      (hel-indent-right 1)
+      (should (equal (buffer-string) "    foo\nbar\n"))
+      (hel-indent-right 2)
+      (should (equal (buffer-string) "            foo\nbar\n"))
+      (hel-indent-left 3)
+      (should (equal (buffer-string) "foo\nbar\n")))
+    (let ((hel-indent-offset 1))
+      (hel-indent-right 1)
+      (should (equal (buffer-string) " foo\nbar\n"))
+      (hel-indent-left 1))
+    (let ((hel-indent-offset (lambda () 2)))
+      (hel-set-region (point-min) (point-max))
+      (hel-indent-right 1)
+      (should (equal (buffer-string) "  foo\n  bar\n")))
+    (let ((hel-indent-offset (lambda () 0)))
+      (should-error (hel-indent-right 1) :type 'user-error))))
+
+(ert-deftest hel-test-indent-offset-with-tabs ()
+  "With `indent-tabs-mode' the default step is `tab-width'."
+  (hel-test-with-buffer "foo\n"
+    (setq-local indent-tabs-mode t
+                tab-width 8)
+    (let ((hel-indent-offset nil))
+      (hel-indent-right 1)
+      (should (equal (buffer-string) "\tfoo\n")))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()

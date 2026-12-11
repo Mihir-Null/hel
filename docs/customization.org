@@ -268,6 +268,23 @@ about it:
   When non-nil, selection is reactivated on exiting Insert state if it was
   active on entry (like in Helix).
 
+- ~hel-indent-offset~ ::
+  Number of columns =>= and =<= shift the selected lines by. ~nil~ (default) —
+  ~tab-width~ when ~indent-tabs-mode~ is on, otherwise ~standard-indent~; an
+  integer — that many columns (1 restores the one-column shift of Hel 0.13
+  and older); or a function called with no arguments in the buffer that
+  returns the number of columns, to follow the indentation variable of a
+  major mode:
+
+  #+begin_src emacs-lisp
+  (setopt hel-indent-offset
+          (lambda ()
+            (cond ((derived-mode-p 'python-base-mode) python-indent-offset)
+                  ((derived-mode-p 'js-base-mode) js-indent-level)
+                  (indent-tabs-mode tab-width)
+                  (t standard-indent))))
+  #+end_src
+
 - ~hel-paste-indent-predicate~ ::
   Whether pasted text is re-indented. ~nil~ — never; ~t~ — in all programming
   modes; or a function called with no arguments in the buffer, that returns

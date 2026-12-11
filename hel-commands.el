@@ -852,17 +852,41 @@ forward)."
 
 ;; <
 (hel-define-command hel-indent-left (count)
+  "Shift the selected lines COUNT indentation steps to the left.
+With no selection shift the current line. See `hel-indent-offset'."
   :multiple-cursors t
   (interactive "p")
   (cl-assert (/= count 0))
-  (hel-indent #'indent-rigidly-left count))
+  (let ((offset (hel-indent-offset)))
+    (hel-indent (lambda (beg end)
+                  (indent-rigidly beg end (- offset)))
+                count)))
 
 ;; >
 (hel-define-command hel-indent-right (count)
+  "Shift the selected lines COUNT indentation steps to the right.
+With no selection shift the current line. See `hel-indent-offset'."
   :multiple-cursors t
   (interactive "p")
   (cl-assert (/= count 0))
-  (hel-indent #'indent-rigidly-right count))
+  (let ((offset (hel-indent-offset)))
+    (hel-indent (lambda (beg end)
+                  (indent-rigidly beg end offset))
+                count)))
+
+(defun hel-indent-offset ()
+  "Return the number of columns `hel-indent-right' shifts by.
+The value comes from the `hel-indent-offset' user option."
+  (let ((offset (cond ((integerp hel-indent-offset)
+                       hel-indent-offset)
+                      ((functionp hel-indent-offset)
+                       (funcall hel-indent-offset))
+                      (indent-tabs-mode tab-width)
+                      (t standard-indent))))
+    (if (and (integerp offset) (< 0 offset))
+        offset
+      (user-error "`hel-indent-offset' should give a positive integer, got: %S"
+                  offset))))
 
 ;; ~
 (hel-define-command hel-invert-case ()
