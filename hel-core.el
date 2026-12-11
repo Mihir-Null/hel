@@ -416,6 +416,7 @@ CHECKED-MODES is used internally and should not be set initially."
               (hel-initial-state-for-mode parent t
                                           (cons mode-alias checked-modes))))))))
 
+;;;###autoload (autoload 'hel-set-initial-state "hel")
 (defun hel-set-initial-state (mode state)
   "Set the initial Hel STATE for MODE.
 MODE is a major or minor mode (a symbol), or a list of them. STATE is the
@@ -666,7 +667,7 @@ if a keybinding you have just defined does not work."
   (and-let* ((prompt (keymap-prompt keymap))
              ((string-prefix-p "Hel keymap" prompt)))))
 
-;;;###autoload (autoload 'hel-keymap-set "hel" nil t)
+;;;###autoload (autoload 'hel-keymap-set "hel")
 (defun hel-keymap-set (keymap &rest args)
   "Bind KEY to DEFINITION in KEYMAP.
 
@@ -709,7 +710,7 @@ Example:
                     (keymap-set map key definition)))))
   keymap)
 
-;;;###autoload (autoload 'hel-keymap-global-set "hel" nil t)
+;;;###autoload (autoload 'hel-keymap-global-set "hel")
 (defun hel-keymap-global-set (&rest args)
   "Create keybinding from KEY to DEFINITION in `global-map'.
 
