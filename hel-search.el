@@ -568,6 +568,11 @@ index in `hel-search-counter' depends on point.")
   (interactive "p")
   (hel-search-next (- count)))
 
+(defun hel-search--word-char-p (char)
+  "Return non-nil if CHAR is a character with the word syntax.
+CHAR can be nil, as `char-after' returns it at a buffer boundary."
+  (and char (eq (char-syntax char) ?w)))
+
 ;; *
 (hel-define-command hel-construct-search-pattern ()
   "Construct search pattern from all current selections and store it to / register.
@@ -580,20 +585,14 @@ Auto-detect word boundaries at the beginning and end of the search pattern."
       (when (use-region-p)
         (let* ((beg (region-beginning))
                (end (region-end))
+               ;; A boundary is where a word character meets a non-word
+               ;; character or a buffer boundary.
                (open-word-boundary
-                (cond ((= beg (pos-bol))
-                       (->> (buffer-substring-no-properties beg (1+ beg))
-                            (string-match-p "[[:word:]]")))
-                      (t
-                       (->> (buffer-substring-no-properties (1- beg) (1+ beg))
-                            (string-match-p "[^[:word:]][[:word:]]")))))
+                (and (hel-search--word-char-p (char-after beg))
+                     (not (hel-search--word-char-p (char-before beg)))))
                (close-word-boundary
-                (cond ((= end (pos-eol))
-                       (->> (buffer-substring-no-properties (1- end) end)
-                            (string-match-p "[[:word:]]")))
-                      (t
-                       (->> (buffer-substring-no-properties (1- end) (1+ end))
-                            (string-match-p "[[:word:]][^[:word:]]")))))
+                (and (hel-search--word-char-p (char-before end))
+                     (not (hel-search--word-char-p (char-after end)))))
                (string (->> (buffer-substring-no-properties (point) (mark))
                             (funcall quote-fn))))
           (push (concat (if open-word-boundary "\\b")

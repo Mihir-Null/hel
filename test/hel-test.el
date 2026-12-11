@@ -528,6 +528,31 @@ and turns `hel-multiple-cursors-mode' off."
     (should-not (memq #'hel--refresh-main-cursor-color
                       after-make-frame-functions))))
 
+;;; Search
+
+(ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()
+  "`*' works on a multi-line selection that touches a buffer boundary."
+  (dolist (point-at-start '(t nil))
+    (hel-test-with-buffer "foo bar\nbaz qux\n"
+      (if point-at-start
+          (hel-set-region (point-max) (point-min))
+        (hel-set-region (point-min) (point-max)))
+      (hel-construct-search-pattern)
+      (should (equal (get-register '/) "\\bfoo bar\nbaz qux\n")))))
+
+(ert-deftest hel-test-construct-search-pattern-word-boundaries ()
+  "`*' adds a word boundary only where the selection ends a word."
+  (hel-test-with-buffer "foo foobar"
+    (hel-set-region 1 4)
+    (hel-construct-search-pattern)
+    (should (equal (get-register '/) "\\bfoo\\b"))
+    (hel-set-region 5 8)
+    (hel-construct-search-pattern)
+    (should (equal (get-register '/) "\\bfoo"))
+    (hel-set-region 8 11)
+    (hel-construct-search-pattern)
+    (should (equal (get-register '/) "bar\\b"))))
+
 ;;; Integration
 
 (ert-deftest hel-test-wdired-arrow-keys ()
