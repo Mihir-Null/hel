@@ -213,6 +213,11 @@ The binding is restored when `hel-mode' is turned off."
   "C-<i>" #'hel-forward-mark-ring
   "C-S-o" #'hel-backward-global-mark-ring
   "C-S-i" #'hel-forward-global-mark-ring
+  ;; Most text terminals send TAB for C-i and cannot send C-S-o and C-S-i.
+  "[ j"   #'hel-backward-mark-ring
+  "] j"   #'hel-forward-mark-ring
+  "[ J"   #'hel-backward-global-mark-ring
+  "] J"   #'hel-forward-global-mark-ring
   "g a"   #'describe-char
   "g c"   #'comment-dwim
   "g o"   #'imenu

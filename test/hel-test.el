@@ -878,6 +878,16 @@ Commands that sort `register-alist' fail on a non-character key."
       (let ((hel-find-char-max-hints 16))
         (should (length= (hel-find-char--highlight "\\." 1) 4))))))
 
+;;; Keybindings
+
+(ert-deftest hel-test-jump-keys-for-terminals ()
+  "The mark ring jumps have keys that every terminal can send."
+  (let ((map (hel-state-property 'normal :keymap)))
+    (should (eq (keymap-lookup map "[ j") 'hel-backward-mark-ring))
+    (should (eq (keymap-lookup map "] j") 'hel-forward-mark-ring))
+    (should (eq (keymap-lookup map "[ J") 'hel-backward-global-mark-ring))
+    (should (eq (keymap-lookup map "] J") 'hel-forward-global-mark-ring))))
+
 ;;; Integration
 
 (ert-deftest hel-test-wdired-arrow-keys ()
