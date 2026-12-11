@@ -872,16 +872,36 @@ Commands that sort `register-alist' fail on a non-character key."
       ;; A count past the last occurrence stops on the last one.
       (goto-char 1)
       (should (= (hel-test--find-char #'hel-find-char-forward ?. 9) 7))
+      ;; The same for `t' and `T', which step over a char before searching.
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-till-char-forward ?. 9) 6))
+      (goto-char (point-max))
+      (should (= (hel-test--find-char #'hel-till-char-backward ?. 9) 3))
       ;; Nothing to find: point stays.
       (goto-char 1)
-      (should (= (hel-test--find-char #'hel-find-char-forward ?z 1) 1)))))
+      (should (= (hel-test--find-char #'hel-find-char-forward ?z 1) 1))
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-till-char-forward ?z 1) 1))
+      (goto-char (point-max))
+      (should (= (hel-test--find-char #'hel-till-char-backward ?z 1) 8))
+      ;; No error at the ends of the buffer.
+      (should (= (hel-test--find-char #'hel-till-char-forward ?. 1) 8))
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-till-char-backward ?. 1) 1)))))
 
 (ert-deftest hel-test-find-char-scope ()
-  "`hel-find-char-scope' bounds the search of `f'."
+  "`hel-find-char-scope' bounds the search of `f', `F', `t' and `T'."
   (hel-test-with-buffer "ab\ncd\n"
     (let ((hel-find-char-scope 'line))
       (should (= (hel-test--find-char #'hel-find-char-forward ?d 1) 1))
-      (should (= (hel-test--find-char #'hel-find-char-forward ?b 1) 3)))
+      (should (= (hel-test--find-char #'hel-find-char-forward ?b 1) 3))
+      ;; `t' at the end of a line does not look into the next line,
+      (should (= (hel-test--find-char #'hel-till-char-forward ?d 1) 3))
+      ;; nor `T' at the start of a line into the previous one.
+      (goto-char 4)
+      (should (= (hel-test--find-char #'hel-till-char-backward ?a 1) 4))
+      (should (= (hel-test--find-char #'hel-find-char-backward ?a 1) 4))
+      (should (= (hel-test--find-char #'hel-till-char-forward ?d 1) 5)))
     (goto-char 1)
     (let ((hel-find-char-scope 'buffer))
       (should (= (hel-test--find-char #'hel-find-char-forward ?d 1) 6)))))

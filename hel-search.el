@@ -967,32 +967,39 @@ hints are shown, n and N repeat the motion forward and backward."
     (cl-flet*
         ((next (&optional (dir direction))
            (interactive)
-           (if exclusive?
-               (cond ((<= 0 dir direction) ;; t n
-                      (forward-char))
-                     ((<= dir direction 0) ;; T n
-                      (backward-char)))
-             ;; else
-             (cond ((< dir 0 direction) ;; f N
-                    (backward-char))
-                   ((< direction 0 dir) ;; F N
-                    (forward-char))))
-           (-each overlays #'delete-overlay)
-           (when (hel-find-char--search regexp dir)
-             (setq overlays (hel-find-char--highlight regexp dir))
-             (if exclusive?
-                 (cond ((<= 0 dir direction) ;; t n
+           ;; The limit is taken before the step below, which can leave the
+           ;; line. A failed search leaves point and the hints as they were.
+           (let ((pos (point))
+                 (limit (hel-find-char--limit dir)))
+             (ignore-error (beginning-of-buffer end-of-buffer)
+               (if exclusive?
+                   (cond ((<= 0 dir direction) ;; t n
+                          (forward-char))
+                         ((<= dir direction 0) ;; T n
+                          (backward-char)))
+                 ;; else
+                 (cond ((< dir 0 direction) ;; f N
                         (backward-char))
-                       ((<= dir direction 0) ;; T n
-                        (forward-char)))
-               ;; not exclusive?
-               (cond ((< dir 0 direction) ;; f N
-                      (forward-char))
-                     ((< direction 0 dir) ;; F N
-                      (backward-char))))
-             ;; Open fold at the landing position.
-             (-each (overlays-at (point)) #'hel-open-overlay)
-             t))
+                       ((< direction 0 dir) ;; F N
+                        (forward-char)))))
+             (cond ((hel-find-char--search regexp dir limit)
+                    (-each overlays #'delete-overlay)
+                    (setq overlays (hel-find-char--highlight regexp dir))
+                    (if exclusive?
+                        (cond ((<= 0 dir direction) ;; t n
+                               (backward-char))
+                              ((<= dir direction 0) ;; T n
+                               (forward-char)))
+                      ;; not exclusive?
+                      (cond ((< dir 0 direction) ;; f N
+                             (forward-char))
+                            ((< direction 0 dir) ;; F N
+                             (backward-char))))
+                    ;; Open fold at the landing position.
+                    (-each (overlays-at (point)) #'hel-open-overlay)
+                    t)
+                   (t (goto-char pos)
+                      nil))))
          (previous ()
            (interactive)
            (next (- direction)))
@@ -1002,9 +1009,9 @@ hints are shown, n and N repeat the motion forward and backward."
       (if (not (next direction))
           (let ((message-log-max nil))
             (message "Char not found: %s" (single-key-description char)))
-        ;; The same as pressing n COUNT - 1 times.
-        (dotimes (_ (1- (or count 1)))
-          (next direction))
+        ;; The same as pressing n COUNT - 1 times; stop at the last occurrence.
+        (cl-loop repeat (1- (or count 1))
+                 while (next direction))
         (set-transient-map (define-keymap
                              "n" #'next
                              "N" #'previous)
@@ -1026,8 +1033,11 @@ within the window as well: this is the bound for the hints."
       ('line (if (< dir 0) (pos-bol) (pos-eol)))
       (_ (funcall window-limit)))))
 
-(defun hel-find-char--search (regexp dir)
-  (let ((limit (hel-find-char--limit dir))
+(defun hel-find-char--search (regexp dir &optional limit)
+  "Move over the next visible match for REGEXP in direction DIR.
+Return non-nil when there is one. LIMIT bounds the search and defaults to
+the value of `hel-find-char--limit' at point."
+  (let ((limit (or limit (hel-find-char--limit dir)))
         (found nil))
     ;; The limit is on the wrong side of a cursor that is out of the window.
     (when (if (< dir 0) (<= limit (point)) (<= (point) limit))
