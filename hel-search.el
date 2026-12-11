@@ -896,50 +896,58 @@ If INVERT is non-nil — remove selections that match regexp."
 ;;; Find char: f F t T
 
 ;; f
-(hel-define-command hel-find-char-forward ()
-  "Prompt user for CHAR and move to the next occurrence of it.
+(hel-define-command hel-find-char-forward (&optional count)
+  "Prompt user for CHAR and move to the COUNT-th next occurrence of it.
+How far the search goes is set by `hel-find-char-scope'.
 Right after this command while hints are active, you can use n and N
 keys to repeat motion forward/backward."
   :multiple-cursors t
   :merge-selections hel--extend-selection
-  (interactive)
+  (interactive "p")
   (hel-maybe-set-mark)
-  (hel-find-char (read-char "f" t) 1 nil))
+  (hel-find-char (read-char "f" t) 1 nil count))
 
 ;; F
-(hel-define-command hel-find-char-backward ()
-  "Prompt user for CHAR and move to the previous occurrence of it.
+(hel-define-command hel-find-char-backward (&optional count)
+  "Prompt user for CHAR and move to the COUNT-th previous occurrence of it.
+How far the search goes is set by `hel-find-char-scope'.
 Right after this command while hints are active, you can use n and N
 keys to repeat motion forward/backward."
   :multiple-cursors t
   :merge-selections hel--extend-selection
-  (interactive)
+  (interactive "p")
   (hel-maybe-set-mark)
-  (hel-find-char (read-char "F" t) -1 nil))
+  (hel-find-char (read-char "F" t) -1 nil count))
 
 ;; t
-(hel-define-command hel-till-char-forward ()
-  "Prompt user for CHAR and move before the next occurrence of it.
+(hel-define-command hel-till-char-forward (&optional count)
+  "Prompt user for CHAR and move before the COUNT-th next occurrence of it.
+How far the search goes is set by `hel-find-char-scope'.
 Right after this command while hints are active, you can use n and N
 keys to repeat motion forward/backward."
   :multiple-cursors t
   :merge-selections hel--extend-selection
-  (interactive)
+  (interactive "p")
   (hel-maybe-set-mark)
-  (hel-find-char (read-char "t" t) 1 t))
+  (hel-find-char (read-char "t" t) 1 t count))
 
 ;; T
-(hel-define-command hel-till-char-backward ()
-  "Prompt user for CHAR and move before the previous occurrence of it.
+(hel-define-command hel-till-char-backward (&optional count)
+  "Prompt user for CHAR and move before the COUNT-th previous occurrence of it.
+How far the search goes is set by `hel-find-char-scope'.
 Right after this command while hints are active, you can use n and N
 keys to repeat motion forward/backward."
   :multiple-cursors t
   :merge-selections hel--extend-selection
-  (interactive)
+  (interactive "p")
   (hel-maybe-set-mark)
-  (hel-find-char (read-char "T" t) -1 t))
+  (hel-find-char (read-char "T" t) -1 t count))
 
-(defun hel-find-char (char direction exclusive?)
+(defun hel-find-char (char direction exclusive? &optional count)
+  "Move to the COUNT-th occurrence of CHAR in DIRECTION and show hints.
+DIRECTION is 1 to search forward and -1 to search backward. With
+EXCLUSIVE? non-nil stop before CHAR instead of moving over it. While the
+hints are shown, n and N repeat the motion forward and backward."
   (let* ((case (let (case-fold-search)
                  (not (string-match-p "[A-Z]" (char-to-string char)))))
          (case-fold-search case)
@@ -987,28 +995,52 @@ keys to repeat motion forward/backward."
          (on-exit ()
            (-each overlays #'delete-overlay)))
       ;; main
-      (when (next direction)
+      (if (not (next direction))
+          (let ((message-log-max nil))
+            (message "Char not found: %s" (single-key-description char)))
+        ;; The same as pressing n COUNT - 1 times.
+        (dotimes (_ (1- (or count 1)))
+          (next direction))
         (set-transient-map (define-keymap
                              "n" #'next
                              "N" #'previous)
                            t #'on-exit)))))
 
+(defun hel-find-char--limit (dir &optional visible)
+  "Return the position where a search for a char in direction DIR stops.
+It follows `hel-find-char-scope'. With VISIBLE non-nil the position is
+within the window as well: this is the bound for the hints."
+  (let ((window-limit (lambda ()
+                        (if (< dir 0)
+                            (window-start)
+                          ;; Without UPDATE the value can be stale.
+                          (or (window-end nil t) (point-max))))))
+    (pcase hel-find-char-scope
+      ('buffer (if visible
+                   (funcall window-limit)
+                 (if (< dir 0) (point-min) (point-max))))
+      ('line (if (< dir 0) (pos-bol) (pos-eol)))
+      (_ (funcall window-limit)))))
+
 (defun hel-find-char--search (regexp dir)
-  (let ((limit (if (< dir 0) (window-start) (window-end)))
+  (let ((limit (hel-find-char--limit dir))
         (found nil))
-    (while (and (not found)
-                (re-search-forward regexp limit t dir))
-      (if (hel-range-visible? (match-beginning 0) (match-end 0))
-          (setq found t)))
+    ;; The limit is on the wrong side of a cursor that is out of the window.
+    (when (if (< dir 0) (<= limit (point)) (<= (point) limit))
+      (while (and (not found)
+                  (re-search-forward regexp limit t dir))
+        (if (hel-range-visible? (match-beginning 0) (match-end 0))
+            (setq found t))))
     found))
 
 (defun hel-find-char--highlight (regexp dir)
   (save-excursion
     (save-match-data
-      (let ((limit (if (< dir 0) (window-start) (window-end)))
+      (let ((limit (hel-find-char--limit dir t))
             (i 0)
             overlays)
-        (while (and (< i 16)
+        (while (and (< i hel-find-char-max-hints)
+                    (if (< dir 0) (<= limit (point)) (<= (point) limit))
                     (re-search-forward regexp limit t dir))
           (unless (invisible-p (point))
             (cl-incf i)

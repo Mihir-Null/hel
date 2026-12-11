@@ -287,6 +287,23 @@ insensitive  Always ignore case."
   :type 'boolean
   :group 'hel)
 
+(defcustom hel-find-char-scope 'window
+  "How far \\`f', \\`F', \\`t' and \\`T' search for the character.
+
+window  Up to the edge of the window.
+line    Up to the end of the current line, as in Vim.
+buffer  Up to the end of the buffer, as in Helix."
+  :type '(choice (const :tag "Visible part of the buffer" window)
+                 (const :tag "Current line" line)
+                 (const :tag "Whole buffer" buffer))
+  :group 'hel)
+
+(defcustom hel-find-char-max-hints 16
+  "Maximum number of the next occurrences \\`f', \\`F', \\`t', \\`T' highlight.
+These are the targets of the following n and N keys. 0 disables the hints."
+  :type 'natnum
+  :group 'hel)
+
 (defcustom hel-regex-history-max 16
   "Maximum length of regexp search ring before oldest elements are thrown away."
   :type 'integer

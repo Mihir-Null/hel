@@ -750,6 +750,56 @@ Commands that sort `register-alist' fail on a non-character key."
     (should-not (hel-search--string-match-p "foo" "a Foo")))
   (should-not (hel-search--string-match-p "foo\\(" "foo(")))
 
+(defun hel-test--find-char (command char count)
+  "Call COMMAND with COUNT answering its prompt with CHAR; return point."
+  (cl-letf (((symbol-function 'read-char) (lambda (&rest _) char))
+            ((symbol-function 'set-transient-map) #'ignore))
+    (let ((inhibit-message t))
+      (funcall command count)))
+  (prog1 (point)
+    (remove-overlays)))
+
+(ert-deftest hel-test-find-char-count ()
+  "`f', `F', `t' and `T' move to the COUNT-th occurrence."
+  (let ((hel-find-char-scope 'buffer))
+    (hel-test-with-buffer "a.b.c.d"
+      (should (= (hel-test--find-char #'hel-find-char-forward ?. 1) 3))
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-find-char-forward ?. 3) 7))
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-till-char-forward ?. 2) 4))
+      (goto-char (point-max))
+      (should (= (hel-test--find-char #'hel-find-char-backward ?. 2) 4))
+      (goto-char (point-max))
+      (should (= (hel-test--find-char #'hel-till-char-backward ?. 2) 5))
+      ;; A count past the last occurrence stops on the last one.
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-find-char-forward ?. 9) 7))
+      ;; Nothing to find: point stays.
+      (goto-char 1)
+      (should (= (hel-test--find-char #'hel-find-char-forward ?z 1) 1)))))
+
+(ert-deftest hel-test-find-char-scope ()
+  "`hel-find-char-scope' bounds the search of `f'."
+  (hel-test-with-buffer "ab\ncd\n"
+    (let ((hel-find-char-scope 'line))
+      (should (= (hel-test--find-char #'hel-find-char-forward ?d 1) 1))
+      (should (= (hel-test--find-char #'hel-find-char-forward ?b 1) 3)))
+    (goto-char 1)
+    (let ((hel-find-char-scope 'buffer))
+      (should (= (hel-test--find-char #'hel-find-char-forward ?d 1) 6)))))
+
+(ert-deftest hel-test-find-char-max-hints ()
+  "`hel-find-char-max-hints' limits the number of hints."
+  (hel-test-with-buffer "a.b.c.d.e"
+    (let ((hel-find-char-scope 'line))
+      (let ((hel-find-char-max-hints 2))
+        (should (length= (hel-find-char--highlight "\\." 1) 2)))
+      (let ((hel-find-char-max-hints 0))
+        (should-not (hel-find-char--highlight "\\." 1)))
+      (let ((hel-find-char-max-hints 16))
+        (should (length= (hel-find-char--highlight "\\." 1) 4))))))
+
 ;;; Integration
 
 (ert-deftest hel-test-wdired-arrow-keys ()

@@ -223,6 +223,17 @@ about it:
   =TAB= and =RET=, and can be bound as =C-<i>= and =C-<m>=. Where no such binding
   exists they still act as =TAB= and =RET=.
 
+** Find Char
+
+- ~hel-find-char-scope~ ::
+  How far =f=, =F=, =t= and =T= search for the character: ~window~ (default) —
+  up to the edge of the window; ~line~ — within the current line, as in Vim;
+  ~buffer~ — up to the end of the buffer, as in Helix.
+
+- ~hel-find-char-max-hints~ ::
+  Maximum number of the next occurrences that are highlighted as targets for
+  the following =n= and =N= keys. 0 disables the hints. Default: 16.
+
 ** Scrolling
 
 - ~hel-scroll-page-duration~, ~hel-scroll-half-page-duration~, ~hel-scroll-line-duration~ ::
