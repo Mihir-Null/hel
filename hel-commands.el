@@ -593,7 +593,7 @@ depending on DIRECTION."
 (hel-define-command hel-add-blank-line-below (count)
   "Add COUNT blank lines below selection."
   :multiple-cursors t
-  (interactive "p")
+  (interactive "*p")
   (hel-save-region
     (when (use-region-p)
       (hel-ensure-region-direction 1))
@@ -605,7 +605,7 @@ depending on DIRECTION."
 (hel-define-command hel-add-blank-line-above (count)
   "Add COUNT blank lines above selection."
   :multiple-cursors t
-  (interactive "p")
+  (interactive "*p")
   (hel-save-region
     (when (use-region-p)
       (hel-ensure-region-direction -1))
@@ -867,7 +867,7 @@ forward)."
   "Shift the selected lines COUNT indentation steps to the left.
 With no selection shift the current line. See `hel-indent-offset'."
   :multiple-cursors t
-  (interactive "p")
+  (interactive "*p")
   (cl-assert (/= count 0))
   (let ((offset (hel-indent-offset)))
     (hel-indent (lambda (beg end)
@@ -879,7 +879,7 @@ With no selection shift the current line. See `hel-indent-offset'."
   "Shift the selected lines COUNT indentation steps to the right.
 With no selection shift the current line. See `hel-indent-offset'."
   :multiple-cursors t
-  (interactive "p")
+  (interactive "*p")
   (cl-assert (/= count 0))
   (let ((offset (hel-indent-offset)))
     (hel-indent (lambda (beg end)
@@ -1065,7 +1065,7 @@ When called interactively — toggle extending selection."
 (hel-define-command hel-align-selections ()
   "Align selections by column."
   :multiple-cursors nil
-  (interactive)
+  (interactive "*")
   (hel-with-real-cursor-as-fake
     (hel-save-window-scroll
       (dolist (cursors (->> (hel-all-fake-cursors :sort)
@@ -1269,14 +1269,14 @@ You may restore them with %s (`hel-restore-cursors')."
 (hel-define-command hel-rotate-selections-content-forward (count)
   "Rotate selections content forward COUNT times."
   :multiple-cursors nil
-  (interactive "p")
+  (interactive "*p")
   (hel--rotate-selections-content count))
 
 ;; M-(
 (hel-define-command hel-rotate-selections-content-backward (count)
   "Rotate selections content backward COUNT times."
   :multiple-cursors nil
-  (interactive "p")
+  (interactive "*p")
   (hel--rotate-selections-content count :backward))
 
 (defun hel--rotate-selections-content (count &optional backward)
@@ -1664,7 +1664,7 @@ With linewise selection (made with %s) tags are placed on separate lines."
           (propertize "m s t" 'face 'help-key-binding)
           (propertize "x" 'face 'help-key-binding))
   :multiple-cursors t
-  (interactive)
+  (interactive "*")
   (when-let* (((use-region-p))
               (key (read-char "Surround: " t)))
     (-let* (((left . right) (hel-surround--insert key))
@@ -1698,7 +1698,7 @@ and </div> tag will be deleted. An empty input deletes the nearest
 enclosing tag."
           (propertize "m d t" 'face 'help-key-binding))
   :multiple-cursors t
-  (interactive)
+  (interactive "*")
   (when-let* ((key (read-char "Delete pair: " t))
               (bounds (hel-surround--remove key)))
     (-let (((left-beg left-end right-beg right-end) bounds)
@@ -1714,7 +1714,7 @@ enclosing tag."
 the nearest enclosing tag."
           (propertize "m r t" 'face 'help-key-binding))
   :multiple-cursors t
-  (interactive)
+  (interactive "*")
   (let (4-bounds left right)
     (pcase (read-char "Replace pair: " t)
       (?t   (and (setq 4-bounds (-> (read-string "Replace tag: ")

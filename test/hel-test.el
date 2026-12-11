@@ -689,6 +689,20 @@ An undeclared command makes Hel ask what to do with multiple cursors."
     (hel-invert-case)
     (should (equal (buffer-string) "Abc"))))
 
+(ert-deftest hel-test-editing-commands-check-read-only ()
+  "Editing commands fail in a read-only buffer before they prompt."
+  (hel-test-with-buffer "foo"
+    (setq buffer-read-only t)
+    (cl-letf (((symbol-function 'read-char)
+               (lambda (&rest _) (error "Prompted in a read-only buffer"))))
+      (dolist (command '(hel-surround hel-surround-delete hel-surround-change
+                         hel-indent-left hel-indent-right
+                         hel-add-blank-line-below hel-add-blank-line-above
+                         hel-align-selections
+                         hel-rotate-selections-content-forward
+                         hel-rotate-selections-content-backward))
+        (should-error (call-interactively command) :type 'buffer-read-only)))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()
