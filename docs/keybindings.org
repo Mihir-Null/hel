@@ -130,6 +130,10 @@ All keys available in Emacs state are also work in Normal state.
 - =t= / =T= :: Till *next* / *previous* char.
   While hints are active use =n= / =N= to repeat motion.
 
+  All four accept a count: =3fx= goes to the third =x=. How far they look is
+  set by ~hel-find-char-scope~ (the visible part of the buffer by default),
+  and the number of hints by ~hel-find-char-max-hints~.
+
 - =gh= / =gl= :: Move to the *beginning* / *end* of a line.
 
 - =gs= :: Move to the beginning of a line skipping indentation.
@@ -214,6 +218,14 @@ All keys available in Emacs state are also work in Normal state.
   characters after cursor. (Useful, for example, when you want to capitalize
   only the first letter of a word — place cursor before word and press =gU=
   with no selection.)
+
+- =>= / =<= ::
+  Shift the selected lines (or the current line) *right* / *left* by one
+  indentation step; with a count — by that many steps. The step is
+  ~hel-indent-offset~: by default ~tab-width~ when ~indent-tabs-mode~ is on,
+  and ~standard-indent~ otherwise.
+
+- === :: Re-indent the selection (~indent-region~).
 
 - =] SPC= / =[ SPC= :: Add empty line *bellow* / *above* the current line.
 
@@ -365,18 +377,26 @@ commands like ~mark-word~ which use the word "mark" in this particular sense.
   Construct regexp from all current selections and store it in the ~/~ register.
 
 - =n= / =N= :: Select *next* / *previous* match to the regexp from the ~/~ register.
+  The echo area tells when the search wraps around the buffer (see
+  ~hel-search-wrap-message~) and when there are no matches.
+
+The letter case handling of all the search commands is set by
+~hel-search-case~; set it to ~smart~ for the Helix behavior.
 
 ** Jumplist
 
 - =C-s= :: Save current main cursor position to the mark-ring.
 
-- =C-o= / =C-i= ::
+- =C-o= / =C-i= or =[ j= / =] j= ::
   Go-to previous/next position in the mark-ring. Read help for
   ~hel-backward-mark-ring~ command.
 
-- =C-O= / =C-I= ::
+- =C-O= / =C-I= or =[ J= / =] J= ::
   Go-to previous/next position in the ~global-mark-ring~ (read about
   it in Emacs manual).
+
+Most text terminals send =TAB= for =C-i= and cannot send =C-O= (=C-S-o=) and
+=C-I= (=C-S-i=) at all; the =[ j=, =] j=, =[ J=, =] J= keys work everywhere.
 
 ** Miscellaneous
 
