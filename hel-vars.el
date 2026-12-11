@@ -266,6 +266,22 @@ Its face is `hel-emacs-state-tag'."
     :type type
     :group 'hel))
 
+(defcustom hel-search-case nil
+  "How search commands treat the letter case.
+This affects \\`/', \\`?', \\`n', \\`N', \\`*', and the regexps of
+\\`s', \\`S', \\`K' and \\`M-K'.
+
+nil          Follow `case-fold-search'.
+smart        Ignore case unless the pattern has an uppercase letter,
+             as in Helix.
+sensitive    Always match case.
+insensitive  Always ignore case."
+  :type '(choice (const :tag "Follow `case-fold-search'" nil)
+                 (const :tag "Smart case" smart)
+                 (const :tag "Case-sensitive" sensitive)
+                 (const :tag "Case-insensitive" insensitive))
+  :group 'hel)
+
 (defcustom hel-regex-history-max 16
   "Maximum length of regexp search ring before oldest elements are thrown away."
   :type 'integer

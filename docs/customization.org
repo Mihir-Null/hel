@@ -94,6 +94,12 @@ options run code when they change, which plain ~setq~ skips.
   If non-nil, use PCRE regexp syntax instead of Emacs syntax.
   Default ~t~.
 
+- ~hel-search-case~ ::
+  How =/=, =?=, =n=, =N=, =*= and the regexps of =s=, =S=, =K=, =M-K= treat
+  the letter case. ~nil~ (default) — follow ~case-fold-search~; ~smart~ —
+  ignore case unless the pattern has an uppercase letter, as in Helix;
+  ~sensitive~ — always match case; ~insensitive~ — always ignore case.
+
 - ~hel-regex-history-max~ ::
   Maximum length of regexp search ring before oldest elements are discarded.
   Used with =/=, =?=, =*=, =M-*=, =n=, =N= commands. Default: 16.

@@ -678,6 +678,48 @@ Commands that sort `register-alist' fail on a non-character key."
         (should-not (hel-search "foo\\("))
         (should-not (car (hel-matches-in-region "foo\\(" 1 (point-max))))))))
 
+(defun hel-test--region ()
+  "Return the bounds of the active region as a list (BEG END)."
+  (and (use-region-p)
+       (list (region-beginning) (region-end))))
+
+(ert-deftest hel-test-search-case ()
+  "`hel-search-case' controls the case sensitivity of the search."
+  (let ((register-alist nil))
+    (hel-test-with-buffer "foo Foo"
+      (cl-flet ((next (pattern)
+                  (goto-char (point-min))
+                  (deactivate-mark)
+                  (set-register ?/ pattern)
+                  (hel-search-next 1)
+                  (hel-test--region)))
+        (let ((hel-search-case nil)
+              (case-fold-search t))
+          (should (equal (next "Foo") '(1 4))))
+        (let ((hel-search-case nil)
+              (case-fold-search nil))
+          (should (equal (next "Foo") '(5 8))))
+        (let ((hel-search-case 'smart))
+          (should (equal (next "Foo") '(5 8)))
+          (should (equal (next "foo") '(1 4)))
+          ;; An escape sequence is not an uppercase letter.
+          (should (equal (next "foo\\W") '(1 5))))
+        (let ((hel-search-case 'sensitive)
+              (case-fold-search t))
+          (should (equal (next "Foo") '(5 8))))
+        (let ((hel-search-case 'insensitive)
+              (case-fold-search nil))
+          (should (equal (next "FOO") '(1 4))))))))
+
+(ert-deftest hel-test-search-case-in-strings ()
+  "`K' and `M-K' match the selections according to `hel-search-case'."
+  (let ((hel-search-case 'smart))
+    (should (hel-search--string-match-p "foo" "a Foo"))
+    (should-not (hel-search--string-match-p "Foo" "a foo")))
+  (let ((hel-search-case 'sensitive))
+    (should-not (hel-search--string-match-p "foo" "a Foo")))
+  (should-not (hel-search--string-match-p "foo\\(" "foo(")))
+
 ;;; Integration
 
 (ert-deftest hel-test-wdired-arrow-keys ()

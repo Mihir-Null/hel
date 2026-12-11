@@ -79,13 +79,23 @@ of the full regexp match."
                        (-first-item match-data))]
     (cons start end)))
 
+(defun hel-search-case-fold-p (regexp)
+  "Return non-nil if a search for REGEXP should ignore case.
+REGEXP is in the Emacs syntax. See the `hel-search-case' user option."
+  (pcase hel-search-case
+    ('smart (isearch-no-upper-case-p regexp t))
+    ('sensitive nil)
+    ('insensitive t)
+    (_ case-fold-search)))
+
 (defun hel-re-search-forward (regexp bound &optional direction)
   "Search for REGEXP up to BOUND like `re-search-forward' with NOERROR t.
 DIRECTION is the COUNT argument of `re-search-forward'.
 Return nil when REGEXP is invalid: the search patterns come from the
 user and are searched for from timers, where an error helps nobody."
   (condition-case nil
-      (re-search-forward regexp bound t direction)
+      (let ((case-fold-search (hel-search-case-fold-p regexp)))
+        (re-search-forward regexp bound t direction))
     (invalid-regexp nil)))
 
 (cl-defun hel-search (regexp &optional bound (direction 1))
@@ -173,6 +183,7 @@ produce no part between them.
   ;; Private
   (buffer   nil :read-only t)
   (tick     nil :documentation "`buffer-chars-modified-tick'")
+  (case-fold nil :documentation "Whether the scan for REGEXP ignores case.")
   (timer    nil :documentation "Active timer for the scanning pipeline.")
   (scan-pos nil :documentation "Where the buffer scan left off.")
   (window-region   nil :documentation "(FROM . TO) positions that the window scan phase has searched.")
@@ -188,7 +199,8 @@ Run search session if REGEXP is provided."
                :regexp regexp
                :callback callback
                :buffer (current-buffer)
-               :tick (buffer-chars-modified-tick))))
+               :tick (buffer-chars-modified-tick)
+               :case-fold (and regexp (hel-search-case-fold-p regexp)))))
     (when regexp
       (setf (hel-search-session-timer self)
             (run-at-time nil nil #'hel-search-session--scan-window self)))
@@ -216,6 +228,9 @@ Run search session if REGEXP is provided."
   (when regexp
     (setf (hel-search-session-tick self)
           (buffer-chars-modified-tick (hel-search-session-buffer self)))
+    (setf (hel-search-session-case-fold self)
+          (with-current-buffer (hel-search-session-buffer self)
+            (hel-search-case-fold-p regexp)))
     (setf (hel-search-session-timer self)
           (run-at-time (if (length< regexp hel-search-no-delay-length)
                            hel-search-initial-delay)
@@ -555,7 +570,10 @@ index in `hel-search-counter' depends on point.")
         (unless (and (eql (hel-search-session-tick ss)
                           (buffer-chars-modified-tick))
                      (equal (hel-search-session-regexp ss)
-                            regexp))
+                            regexp)
+                     ;; The user has changed how the search treats case.
+                     (eq (hel-search-session-case-fold ss)
+                         (hel-search-case-fold-p regexp)))
           (hel-search-session-restart ss regexp))
       (hel-search-start regexp))
     ;;
@@ -779,6 +797,15 @@ Shows a live preview, a match count, and scrolls the first match into view."
   (interactive)
   (hel-filter-selections t))
 
+(defun hel-search--string-match-p (regexp string)
+  "Return non-nil if REGEXP matches STRING.
+Treat the letter case according to `hel-search-case', and an invalid
+REGEXP as one that matches nothing."
+  (condition-case nil
+      (let ((case-fold-search (hel-search-case-fold-p regexp)))
+        (string-match-p regexp string))
+    (invalid-regexp nil)))
+
 (defun hel-filter-selections (&optional invert)
   "Keep selections that match regexp entered.
 If INVERT is non-nil — remove selections that match regexp."
@@ -800,7 +827,7 @@ If INVERT is non-nil — remove selections that match regexp."
              (if-let* ((regexp)
                        ((not (string-empty-p regexp)))
                        (flags (-map (lambda (str)
-                                      (xor (string-match regexp str)
+                                      (xor (hel-search--string-match-p regexp str)
                                            invert))
                                     regions-content))
                        ((-any #'identity flags)))
@@ -837,7 +864,7 @@ If INVERT is non-nil — remove selections that match regexp."
                   ((not (string-empty-p input)))
                   (regexp (hel-pcre-to-elisp input))
                   (flags (-map (lambda (str)
-                                 (xor (string-match regexp str)
+                                 (xor (hel-search--string-match-p regexp str)
                                       invert))
                                regions-content))
                   ((-any #'identity flags)))
