@@ -672,6 +672,23 @@ An undeclared command makes Hel ask what to do with multiple cursors."
       (should (eq (current-buffer) base))
       (should-not hel-multiple-cursors-mode))))
 
+(ert-deftest hel-test-case-commands-at-buffer-end ()
+  "The case commands stop at the end of the buffer instead of failing."
+  (hel-test-with-buffer "abc"
+    (goto-char (point-max))
+    (hel-invert-case)
+    (should (equal (buffer-string) "abc"))
+    (goto-char 2)
+    (hel-upcase 5)
+    (should (equal (buffer-string) "aBC"))
+    (should (= (point) 2))
+    (goto-char 1)
+    (hel-upcase 1)
+    (hel-downcase 9)
+    (should (equal (buffer-string) "abc"))
+    (hel-invert-case)
+    (should (equal (buffer-string) "Abc"))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()

@@ -911,7 +911,7 @@ The value comes from the `hel-indent-offset' user option."
         (hel-invert-case-in-region beg end)
         (apply #'hel-set-region region))
     ;; else
-    (hel-invert-case-in-region (point) (1+ (point)))))
+    (hel-invert-case-in-region (point) (min (point-max) (1+ (point))))))
 
 ;; ` or gu
 (hel-define-command hel-downcase (count)
@@ -922,8 +922,7 @@ With no selection downcase COUNT characters after point."
   (if (use-region-p)
       (let ((deactivate-mark nil))
         (downcase-region (region-beginning) (region-end)))
-    (save-excursion
-      (downcase-region (point) (progn (forward-char count) (point))))))
+    (downcase-region (point) (hel--clamp-pos (+ (point) count)))))
 
 ;; M-` or gU
 (hel-define-command hel-upcase (count)
@@ -934,8 +933,11 @@ With no selection upcase COUNT characters after point."
   (if (use-region-p)
       (let ((deactivate-mark nil))
         (upcase-region (region-beginning) (region-end)))
-    (save-excursion
-      (upcase-region (point) (progn (forward-char count) (point))))))
+    (upcase-region (point) (hel--clamp-pos (+ (point) count)))))
+
+(defun hel--clamp-pos (pos)
+  "Return POS limited to the accessible portion of the buffer."
+  (max (point-min) (min (point-max) pos)))
 
 ;;; Selections
 
