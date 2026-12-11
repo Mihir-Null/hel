@@ -367,17 +367,20 @@ easing and frame rate options have no effect."
   :group 'hel)
 
 (defcustom hel-scroll-page-duration 0.35
-  "Duration (in seconds) of a full-page smooth scroll (\\`C-f' / \\`C-b')."
+  "Duration (in seconds) of a full-page smooth scroll (\\`C-f' / \\`C-b').
+0 scrolls at once, without animation; see also `hel-scroll-animate'."
   :type 'number
   :group 'hel)
 
 (defcustom hel-scroll-half-page-duration 0.28
-  "Duration (in seconds) of a half-page / count smooth scroll (\\`C-d' / \\`C-u')."
+  "Duration (in seconds) of a half-page / count smooth scroll (\\`C-d' / \\`C-u').
+0 scrolls at once, without animation; see also `hel-scroll-animate'."
   :type 'number
   :group 'hel)
 
 (defcustom hel-scroll-line-duration 0.10
-  "Duration (in seconds) of a multi-line smooth scroll (\\`C-e' / \\`C-y')."
+  "Duration (in seconds) of a multi-line smooth scroll (\\`C-e' / \\`C-y').
+0 scrolls at once, without animation; see also `hel-scroll-animate'."
   :type 'number
   :group 'hel)
 
