@@ -482,5 +482,47 @@ and turns `hel-multiple-cursors-mode' off."
         (let ((hel-mode nil))
           (should (equal "RET" (hel-test--read-keys ?\C-m))))))))
 
+;;; Hel mode
+
+(defmacro hel-test-with-hel-mode (&rest body)
+  "Run BODY, then turn `hel-mode' off and restore the global state it touches."
+  (declare (indent 0) (debug t))
+  `(let ((format (default-value 'mode-line-format))
+         (misc mode-line-misc-info)
+         (hel--whitelist-file-loaded t))
+     (unwind-protect (progn ,@body)
+       (hel-mode -1)
+       (setq-default mode-line-format format)
+       (setq mode-line-misc-info misc))))
+
+(ert-deftest hel-test-mode-restores-scroll-settings ()
+  "`hel-mode' restores the user's scroll settings when turned off."
+  (let ((scroll-conservatively 7)
+        (scroll-margin 3))
+    (hel-test-with-hel-mode
+      (hel-mode 1)
+      (should (= 101 scroll-conservatively))
+      (should (= 0 scroll-margin))
+      (hel-mode 1)                      ; enabling twice must not lose them
+      (hel-mode -1)
+      (should (= 7 scroll-conservatively))
+      (should (= 3 scroll-margin))
+      (let ((hel-manage-scroll-settings nil))
+        (hel-mode 1)
+        (should (= 7 scroll-conservatively))
+        (should (= 3 scroll-margin))
+        (hel-mode -1)
+        (should (= 7 scroll-conservatively))))))
+
+(ert-deftest hel-test-mode-stops-setting-up-frames ()
+  "Turning `hel-mode' off removes its frame hooks."
+  (hel-test-with-hel-mode
+    (hel-mode 1)
+    (should (memq #'hel-setup-terminal-keys after-make-frame-functions))
+    (hel-mode -1)
+    (should-not (memq #'hel-setup-terminal-keys after-make-frame-functions))
+    (should-not (memq #'hel--refresh-main-cursor-color
+                      after-make-frame-functions))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

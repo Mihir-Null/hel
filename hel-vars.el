@@ -289,6 +289,22 @@ This variable must be set before Hel is loaded!"
   :type 'boolean
   :group 'hel)
 
+(defcustom hel-manage-scroll-settings t
+  "If non-nil, `hel-mode' sets `scroll-conservatively' and `scroll-margin'.
+While `hel-mode' is on, `scroll-conservatively' is 101, so that Emacs never
+recenters the window on its own when the cursor moves off the screen, and
+`scroll-margin' is 0. The previous values are restored when `hel-mode' is
+turned off.
+
+Set this to nil before enabling `hel-mode' to manage these two variables
+yourself."
+  :type 'boolean
+  :group 'hel)
+
+(defvar hel--saved-scroll-settings nil
+  "Cons (SCROLL-CONSERVATIVELY . SCROLL-MARGIN) with the values that were
+in effect before `hel-mode' changed them, or nil if it did not.")
+
 (defcustom hel-scroll-page-duration 0.35
   "Duration (in seconds) of a full-page smooth scroll (\\`C-f' / \\`C-b')."
   :type 'number

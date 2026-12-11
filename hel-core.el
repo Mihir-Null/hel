@@ -102,8 +102,12 @@
   :group 'hel
   (if hel-mode
       (progn
-        (setq scroll-conservatively 101
-              scroll-margin 0)
+        (when (and hel-manage-scroll-settings
+                   (not hel--saved-scroll-settings))
+          (setq hel--saved-scroll-settings (cons scroll-conservatively
+                                                 scroll-margin)
+                scroll-conservatively 101
+                scroll-margin 0))
         (dolist (fun-how-advice hel--advices)
           (apply #'advice-add fun-how-advice))
         (when hel-want-minibuffer
@@ -119,8 +123,10 @@
         (add-hook 'after-make-frame-functions #'hel-setup-terminal-keys)
         (hel-setup-mode-line))
     ;; else
-    (setq scroll-conservatively (custom--standard-value 'scroll-conservatively)
-          scroll-margin (custom--standard-value 'scroll-margin))
+    (when hel--saved-scroll-settings
+      (setq scroll-conservatively (car hel--saved-scroll-settings)
+            scroll-margin (cdr hel--saved-scroll-settings)
+            hel--saved-scroll-settings nil))
     (cl-loop for (fun _how advice) in hel--advices
              do (advice-remove fun advice))
     (remove-hook 'minibuffer-setup-hook #'hel-local-mode)
