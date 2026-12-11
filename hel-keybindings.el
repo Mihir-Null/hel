@@ -58,7 +58,24 @@ use it."
 
 ;;; Normal state
 
-(keymap-global-unset "M-<down-mouse-1>")
+(defvar hel--saved-M-down-mouse-1 nil
+  "Global binding of M-<down-mouse-1> that `hel-mode' has removed.")
+
+(defun hel--setup-mouse-keys-h ()
+  "Unbind M-<down-mouse-1> globally, since it shadows M-<mouse-1>.
+The binding is restored when `hel-mode' is turned off."
+  (if hel-mode
+      (when-let* ((command (keymap-lookup (current-global-map)
+                                          "M-<down-mouse-1>")))
+        (setq hel--saved-M-down-mouse-1 command)
+        (keymap-global-unset "M-<down-mouse-1>"))
+    (when (and hel--saved-M-down-mouse-1
+               (not (keymap-lookup (current-global-map) "M-<down-mouse-1>")))
+      (keymap-global-set "M-<down-mouse-1>" hel--saved-M-down-mouse-1))
+    (setq hel--saved-M-down-mouse-1 nil)))
+
+(add-hook 'hel-mode-hook #'hel--setup-mouse-keys-h)
+
 (hel-keymap-global-set :state 'normal
   "M-<mouse-1>" #'hel-toggle-cursor-on-click)
 

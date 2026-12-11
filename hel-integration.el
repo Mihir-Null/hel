@@ -533,9 +533,34 @@ While extending a selection, stop extending it instead."
 
 ;;;; repeat-mode
 
-(setopt repeat-exit-key "<escape>")
+(defvar repeat-exit-key)
 
-(put 'undo 'repeat-map nil) ; Do not repeat `undo'.
+(defvar hel--saved-repeat-settings nil
+  "What `hel-mode' changed for `repeat-mode', to undo it when turned off.
+A list (EXIT-KEY-SET? UNDO-REPEAT-MAP), or nil while `hel-mode' is off.")
+
+(defun hel--setup-repeat-mode-h ()
+  "Exit `repeat-mode' sequences with <escape>, and do not repeat `undo'.
+`repeat-exit-key' is left alone when the user has set it. Everything
+is restored when `hel-mode' is turned off."
+  (if hel-mode
+      (unless hel--saved-repeat-settings
+        (let ((set-exit-key? (not (bound-and-true-p repeat-exit-key))))
+          (setq hel--saved-repeat-settings
+                (list set-exit-key? (get 'undo 'repeat-map)))
+          (when set-exit-key?
+            (setq repeat-exit-key "<escape>"))
+          (put 'undo 'repeat-map nil)))
+    (when hel--saved-repeat-settings
+      (-let [(set-exit-key? undo-repeat-map) hel--saved-repeat-settings]
+        (when (and set-exit-key?
+                   (equal repeat-exit-key "<escape>"))
+          (setq repeat-exit-key nil))
+        (unless (get 'undo 'repeat-map)
+          (put 'undo 'repeat-map undo-repeat-map)))
+      (setq hel--saved-repeat-settings nil))))
+
+(add-hook 'hel-mode-hook #'hel--setup-repeat-mode-h)
 
 (hel-keymap-set buffer-navigation-repeat-map
   "]" #'next-buffer
@@ -675,6 +700,10 @@ While extending a selection, stop extending it instead."
                  `((nil . ,regexp) . ignore))))
 
 ;;;; widget
+
+(defvar widget-field-keymap)
+(declare-function widget-field-at "wid-edit")
+(declare-function widget-end-of-line "wid-edit")
 
 (defun hel-switch-to-normal-state-in-field-widget ()
   "This function intended to be called from mode hook of major modes that use

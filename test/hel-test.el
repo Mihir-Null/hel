@@ -824,6 +824,38 @@ Commands that sort `register-alist' fail on a non-character key."
       (funcall command)
       (should (eq hel-state 'insert)))))
 
+(ert-deftest hel-test-mode-restores-global-settings ()
+  "Loading Hel changes no global setting; `hel-mode' restores what it changes."
+  (defvar repeat-exit-key)
+  (let ((exit-key (bound-and-true-p repeat-exit-key)))
+    (unwind-protect
+        (progn
+          (setq repeat-exit-key nil)
+          ;; Hel is loaded, and `hel-mode' is off.
+          (should (eq (get 'undo 'repeat-map) 'undo-repeat-map))
+          (should (eq (keymap-lookup (current-global-map) "M-<down-mouse-1>")
+                      'mouse-drag-secondary))
+          (hel-test-with-hel-mode
+            (hel-mode 1)
+            (hel-mode 1)                ; enabling twice must not lose them
+            (should (equal repeat-exit-key "<escape>"))
+            (should-not (get 'undo 'repeat-map))
+            (should-not (keymap-lookup (current-global-map)
+                                       "M-<down-mouse-1>"))
+            (hel-mode -1)
+            (should-not repeat-exit-key)
+            (should (eq (get 'undo 'repeat-map) 'undo-repeat-map))
+            (should (eq (keymap-lookup (current-global-map)
+                                       "M-<down-mouse-1>")
+                        'mouse-drag-secondary))
+            ;; The user's own exit key is kept.
+            (setq repeat-exit-key "RET")
+            (hel-mode 1)
+            (should (equal repeat-exit-key "RET"))
+            (hel-mode -1)
+            (should (equal repeat-exit-key "RET"))))
+      (setq repeat-exit-key exit-key))))
+
 ;;; Documentation
 
 (defconst hel-test--directory
