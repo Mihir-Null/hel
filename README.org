@@ -110,6 +110,21 @@ This is the most minimal example of the =init.el= file:
 
 - [[file:docs/keybindings.org][Keybindings]]
 - [[file:docs/customization.org][Customizations]]
+- [[file:CHANGELOG.org][Changelog]]
+
+** Customization
+
+Every user option is in the ~hel~ customization group (=M-x customize-group
+RET hel=) and is described in [[file:docs/customization.org][docs/customization.org]], together with the
+functions for binding keys per state, choosing the initial state of a mode,
+the faces and the hooks. Set options with ~setopt~: some of them run code when
+they change.
+
+#+begin_src emacs-lisp
+(setopt hel-search-case 'smart       ; smart-case search, as in Helix
+        hel-emacs-state-tag " EMACS" ; show Emacs state in the mode line
+        hel-scroll-animate nil)      ; scroll without animation
+#+end_src
 
 ** Differences from Helix text editor
 
@@ -255,8 +270,8 @@ when there are multiple cursors.
 #+begin_quote
 [!TIP]
 Bind =Caps Lock= to =Esc=, and configure =Space= to tap+hold behavior: =Space= on
-tap and =Ctrl= on hold. You can use any of the these tools: [[https://github.com/pqrs-org/Karabiner-Elements][kanata]], [[https://github.com/pqrs-org/Karabiner-Elements][kmonad]],
-[[https://github.com/pqrs-org/Karabiner-Elements][keyd]] (Linux), [[https://github.com/pqrs-org/Karabiner-Elements][Karabiner-Elements]] (Mac).
+tap and =Ctrl= on hold. You can use any of the these tools: [[https://github.com/jtroo/kanata][kanata]], [[https://github.com/kmonad/kmonad][kmonad]],
+[[https://github.com/rvaiya/keyd][keyd]] (Linux), [[https://github.com/pqrs-org/Karabiner-Elements][Karabiner-Elements]] (Mac).
 #+end_quote
 
 ** Acknowledgments
@@ -277,6 +292,21 @@ Hel is heavily inspired by:
 You are welcome to go and give them all at least a star!
 
 ** Contributing
+*** Development
+
+The test suite needs only Emacs and Hel's four dependencies. Point =HEL_DEPS=
+to a directory that has one subdirectory per dependency (=dash=, =pcre2el=,
+=avy=, =ultra-scroll=) — an Elpaca =builds= directory, a =package.el= ELPA
+directory or plain git clones all work — and run:
+
+#+begin_src sh
+HEL_DEPS=~/.emacs.d/elpaca/builds test/run.sh
+#+end_src
+
+=test/compile.sh= byte-compiles Hel in a temporary copy and prints the
+warnings. Set =EMACS= to use another Emacs binary. CI runs both scripts
+(=.github/workflows/test.yml=).
+
 *** Share
 
 A quick post about this package on your blog or social network could bring
