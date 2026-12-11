@@ -102,7 +102,7 @@ options run code when they change, which plain ~setq~ skips.
 
 - ~hel-search-wrap-message~ ::
   If non-nil (default), =n= and =N= tell in the echo area when the search
-  wraps around the buffer.
+  wraps around the buffer. (That nothing matches is always reported.)
 
 - ~hel-regex-history-max~ ::
   Maximum length of regexp search ring before oldest elements are discarded.
@@ -234,6 +234,8 @@ about it:
   Maximum number of the next occurrences that are highlighted as targets for
   the following =n= and =N= keys. 0 disables the hints. Default: 16.
 
+All four commands accept a count: =3fx= goes to the third =x=.
+
 ** Scrolling
 
 - ~hel-scroll-animate~ ::
@@ -243,7 +245,8 @@ about it:
 
 - ~hel-scroll-page-duration~, ~hel-scroll-half-page-duration~, ~hel-scroll-line-duration~ ::
   Duration in seconds of the smooth scroll animation for =C-f= / =C-b=,
-  =C-d= / =C-u= and =C-e= / =C-y= respectively.
+  =C-d= / =C-u= and =C-e= / =C-y= respectively. Defaults: 0.35, 0.28 and 0.10.
+  0 turns the animation off for that kind of scroll.
 
 - ~hel-scroll-easing~ ::
   Velocity curve of the animation: ~linear~, ~quadratic~ (default), ~cubic~,
@@ -266,9 +269,10 @@ about it:
   turned off. Set it to ~nil~ before enabling ~hel-mode~ to manage them yourself.
 
 - ~hel-want-zz-scroll-to-center~ ::
-  If you want to return the Vim default =zz= behavior — scrolls to window center.
-  Set it with ~setopt~ or through customize: then it takes effect at once,
-  also after Hel is loaded.
+  If non-nil, =zz= scrolls the current line to the center of the window, as
+  in Vim. If ~nil~ (default), it scrolls the line to the eye level: see
+  ~hel-scroll-eye-level-fraction~. Set it with ~setopt~ or through customize:
+  then it takes effect at once, also after Hel is loaded.
 
 - ~hel-scroll-eye-level-fraction~ ::
   Where the default =zz= puts the current line, as a fraction of the window
