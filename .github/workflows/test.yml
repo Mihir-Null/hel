@@ -1,0 +1,55 @@
+# Byte-compile Hel and run its ERT suite (test/hel-test.el).
+#
+# Locally the same two scripts are used:
+#   HEL_DEPS=<dir with dash, pcre2el, avy, ultra-scroll> test/compile.sh
+#   HEL_DEPS=<same dir> test/run.sh
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 29.1 is the minimum in Package-Requires (hel.el).  The suite was
+        # written and run on Emacs 31 only, so a failure on 29.1 may be an
+        # assumption of a test rather than a bug in Hel.  Add "snapshot"
+        # to follow Emacs master.
+        emacs-version: ['29.1', '30.1']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: ${{ matrix.emacs-version }}
+
+      # The dependencies of Package-Requires, as plain clones of their
+      # default branches: test/common.sh takes one directory per package
+      # from $HEL_DEPS.  Unpinned, so a breaking change upstream shows up
+      # here first.
+      - name: Fetch dependencies
+        run: |
+          mkdir -p "$HEL_DEPS"
+          git clone --depth 1 https://github.com/magnars/dash.el "$HEL_DEPS/dash"
+          git clone --depth 1 https://github.com/joddie/pcre2el "$HEL_DEPS/pcre2el"
+          git clone --depth 1 https://github.com/abo-abo/avy "$HEL_DEPS/avy"
+          git clone --depth 1 https://github.com/jdtsmith/ultra-scroll "$HEL_DEPS/ultra-scroll"
+
+      # Compiles a temporary copy, so the tests below run the sources.
+      # Warnings are printed but do not fail the job: the dependencies are
+      # loaded as sources and one of them warns by itself.  Hel's own files
+      # compile clean on Emacs 31 against compiled dependencies
+      # (HEL_COMPILE_STRICT=1 makes warnings fatal).
+      - name: Byte-compile
+        run: test/compile.sh
+
+      - name: Test
+        run: test/run.sh
+
+    env:
+      HEL_DEPS: ${{ github.workspace }}/.deps
