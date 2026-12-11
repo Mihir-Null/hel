@@ -593,6 +593,38 @@ An undeclared command makes Hel ask what to do with multiple cursors."
     (should (plist-member (symbol-plist command) 'multiple-cursors))
     (should-not (get command 'multiple-cursors))))
 
+(ert-deftest hel-test-kill-current-buffer-and-window ()
+  "`C-w q' kills the buffer and deletes the window when it can."
+  (save-window-excursion
+    (delete-other-windows)
+    ;; The only window: the buffer is killed, the window stays.
+    (let ((buffer (generate-new-buffer "hel-test")))
+      (switch-to-buffer buffer)
+      (hel-kill-current-buffer-and-window)
+      (should-not (buffer-live-p buffer))
+      (should (one-window-p)))
+    ;; One of two windows is deleted.
+    (let ((buffer (generate-new-buffer "hel-test")))
+      (select-window (split-window))
+      (switch-to-buffer buffer)
+      (hel-kill-current-buffer-and-window)
+      (should-not (buffer-live-p buffer))
+      (should (one-window-p)))
+    ;; The window stays when the kill is refused.
+    (let ((buffer (generate-new-buffer "hel-test")))
+      (unwind-protect
+          (progn
+            (select-window (split-window))
+            (switch-to-buffer buffer)
+            (add-hook 'kill-buffer-query-functions #'ignore nil t)
+            (hel-kill-current-buffer-and-window)
+            (should (buffer-live-p buffer))
+            (should (eq (window-buffer) buffer))
+            (should-not (one-window-p)))
+        (with-current-buffer buffer
+          (remove-hook 'kill-buffer-query-functions #'ignore t))
+        (kill-buffer buffer)))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()

@@ -1821,19 +1821,24 @@ All children of the parent of the splitted window will be rebalanced."
   "Delete the current window or tab.
 Rebalance all children of the deleted window's parent window.
 If `tab-bar-mode' is enabled and the window is the only window on the tab —
-close the tab."
+close the tab, unless it is the only tab."
   :multiple-cursors nil
   (interactive)
   (let ((parent (window-parent)))
     ;; If tabs are enabled and this is the only visible window, then attempt to
     ;; close this tab.
-    (if (and (bound-and-true-p tab-bar-mode)
-             (null parent))
+    (if (and (null parent)
+             (hel--other-tabs-p))
         (tab-close)
       (delete-window)
       ;; balance-windows raises an error if the parent does not have
       ;; any further children (then rebalancing is not necessary anyway)
       (ignore-errors (balance-windows parent)))))
+
+(defun hel--other-tabs-p ()
+  "Return non-nil if `tab-bar-mode' is on and the frame has several tabs."
+  (and (bound-and-true-p tab-bar-mode)
+       (cdr (tab-bar-tabs))))
 
 (hel-define-command hel-clone-indirect-buffer-same-window ()
   "Create indirect buffer and open it in the current window.
@@ -1848,21 +1853,24 @@ and opens a new window."
 (hel-define-command hel-kill-current-buffer-and-window ()
   "Kill current buffer and close the window.
 If `tab-bar-mode' is enabled and the window is the only window on the tab —
-close the tab."
+close the tab. The only window of the only tab stays open.
+When the buffer is not killed, the window stays open as well."
   :multiple-cursors nil
   (interactive)
-  (let ((parent-win (window-parent)))
-    (kill-buffer (current-buffer))
-    ;; If tabs are enabled and this is the only visible window, then attempt to
-    ;; close this tab.
-    (if (and (bound-and-true-p tab-bar-mode)
-             (null parent-win))
-        (tab-close)
-      ;; else
-      (delete-window)
-      ;; balance-windows raises an error if the parent does not have
-      ;; any further children (then rebalancing is not necessary anyway)
-      (ignore-errors (balance-windows parent-win)))))
+  (let ((window (selected-window))
+        (parent (window-parent)))
+    ;; `kill-buffer' returns nil when the user refuses to kill a modified
+    ;; buffer or a buffer with a running process: keep the window then.
+    (when (kill-buffer (current-buffer))
+      (cond ((not (window-live-p window))) ; killing the buffer deleted it
+            (parent
+             (delete-window window)
+             ;; balance-windows raises an error if the parent does not have
+             ;; any further children (then rebalancing is not necessary anyway)
+             (ignore-errors (balance-windows parent)))
+            ;; The only window: close the tab unless it is the last one.
+            ((hel--other-tabs-p)
+             (tab-close))))))
 
 ;; zn
 (hel-define-command hel-narrow-to-region-indirectly ()
