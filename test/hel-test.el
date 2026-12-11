@@ -258,5 +258,45 @@ and turns `hel-multiple-cursors-mode' off."
       (hel-switch-state 'insert)
       (should (eq 'hel-test--cmd (key-binding (kbd "C-c q")))))))
 
+;;; Initial state
+
+(defmacro hel-test-with-state-properties (&rest body)
+  "Run BODY and restore the `:modes' of every Hel state afterwards."
+  (declare (indent 0) (debug t))
+  `(let ((saved (mapcar (lambda (elt)
+                          (cons (car elt)
+                                (copy-sequence (plist-get (cdr elt) :modes))))
+                        hel-state-properties)))
+     (unwind-protect (progn ,@body)
+       (setq hel-state-properties
+             (cl-remove-if-not (lambda (elt) (assq (car elt) saved))
+                               hel-state-properties))
+       (pcase-dolist (`(,state . ,modes) saved)
+         (setf (hel-state-property state :modes) modes)))))
+
+(define-derived-mode hel-test-child-mode hel-test-mode "Hel-Test-Child")
+(define-derived-mode hel-test-sibling-mode fundamental-mode "Hel-Test-Sibling")
+(defalias 'hel-test-alias-mode #'hel-test-child-mode)
+
+(ert-deftest hel-test-initial-state-follows-parents ()
+  "The state of a mode applies to derived modes, extra parents and aliases."
+  (hel-test-with-state-properties
+    (hel-set-initial-state 'hel-test-mode 'emacs)
+    (should-not (hel-initial-state-for-mode 'hel-test-child-mode))
+    (should (eq 'emacs (hel-initial-state-for-mode 'hel-test-child-mode t)))
+    (should (eq 'emacs (hel-initial-state-for-mode 'hel-test-alias-mode t)))
+    (hel-set-initial-state 'hel-test-child-mode 'insert)
+    (should (eq 'insert (hel-initial-state-for-mode 'hel-test-child-mode t)))
+    (should (eq 'insert (hel-initial-state-for-mode 'hel-test-alias-mode)))
+    (should (eq 'emacs (hel-initial-state-for-mode 'hel-test-mode t)))
+    (should-not (hel-initial-state-for-mode 'hel-test-sibling-mode t))
+    (when (fboundp 'derived-mode-add-parents)
+      (unwind-protect
+          (progn
+            (derived-mode-add-parents 'hel-test-sibling-mode '(hel-test-mode))
+            (should (eq 'emacs (hel-initial-state-for-mode
+                                'hel-test-sibling-mode t))))
+        (derived-mode-add-parents 'hel-test-sibling-mode nil)))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

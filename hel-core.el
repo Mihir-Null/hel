@@ -370,35 +370,51 @@ PLACE in `setf'."
         (let ((hel-mode-map-alist nil))
           (if (hel-letters-are-self-insert-p) 'normal 'emacs)))))
 
+(defun hel--initial-state-for-exact-mode (mode)
+  "Return the Hel state registered for MODE or its alias, ignoring parents."
+  (let ((mode-alias (if-let* ((func (symbol-function mode))
+                              ((symbolp func)))
+                        func)))
+    (->> hel-state-properties
+         (-any (-lambda ((state . properties))
+                 (if-let* ((modes (plist-get properties :modes))
+                           ((or (memq mode modes)
+                                (if mode-alias
+                                    (memq mode-alias modes)))))
+                     state))))))
+
 (defun hel-initial-state-for-mode (mode &optional follow-parent checked-modes)
   "Return the Hel state to use for MODE or its alias.
 The initial state for MODE should be set beforehand by the
 `hel-set-initial-state' function.
 
 If FOLLOW-PARENT is non-nil, also check parent modes of MODE and its alias.
+This includes the extra parents declared with `derived-mode-add-parents':
+for example, the state registered for `python-mode' is also used in
+`python-ts-mode'.
 
 CHECKED-MODES is used internally and should not be set initially."
   (when (memq mode checked-modes)
     (error "Circular reference detected in ancestors of `%s'\n%s"
-           major-mode checked-modes))
-  (let ((mode-alias (if-let* ((func (symbol-function mode))
-                              ((symbolp func)))
-                        func)))
-    (or (->> hel-state-properties
-             (-any (-lambda ((state . properties))
-                     (if-let* ((modes (plist-get properties :modes))
-                               ((or (memq mode modes)
-                                    (if mode-alias
-                                        (memq mode-alias modes)))))
-                         state))))
-        (if-let* ((follow-parent)
-                  (parent (get mode 'derived-mode-parent)))
-            (hel-initial-state-for-mode parent t (cons mode checked-modes)))
-        (if-let* ((follow-parent)
-                  (mode-alias)
-                  (parent (get mode-alias 'derived-mode-parent)))
-            (hel-initial-state-for-mode parent t
-                                        (cons mode-alias checked-modes))))))
+           mode checked-modes))
+  (cond
+   ((not follow-parent)
+    (hel--initial-state-for-exact-mode mode))
+   ;; Emacs 30+
+   ((fboundp 'derived-mode-all-parents)
+    (cl-loop for parent in (derived-mode-all-parents mode)
+             thereis (hel--initial-state-for-exact-mode parent)))
+   (t
+    (let ((mode-alias (if-let* ((func (symbol-function mode))
+                                ((symbolp func)))
+                          func)))
+      (or (hel--initial-state-for-exact-mode mode)
+          (if-let* ((parent (get mode 'derived-mode-parent)))
+              (hel-initial-state-for-mode parent t (cons mode checked-modes)))
+          (if-let* ((mode-alias)
+                    (parent (get mode-alias 'derived-mode-parent)))
+              (hel-initial-state-for-mode parent t
+                                          (cons mode-alias checked-modes))))))))
 
 (defun hel-set-initial-state (mode state)
   "Set the Hel initial STATE for the major MODE.
