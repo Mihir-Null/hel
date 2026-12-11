@@ -274,6 +274,21 @@ and turns `hel-multiple-cursors-mode' off."
        (pcase-dolist (`(,state . ,modes) saved)
          (setf (hel-state-property state :modes) modes)))))
 
+(ert-deftest hel-test-set-initial-state ()
+  "`hel-set-initial-state' accepts lists, removes with nil, rejects typos."
+  (hel-test-with-state-properties
+    (hel-set-initial-state 'hel-test-mode 'emacs)
+    (should (eq 'emacs (hel-initial-state-for-mode 'hel-test-mode)))
+    (hel-set-initial-state '(hel-test-mode hel-test-other-mode) 'insert)
+    (should (eq 'insert (hel-initial-state-for-mode 'hel-test-mode)))
+    (should (eq 'insert (hel-initial-state-for-mode 'hel-test-other-mode)))
+    (should-not (memq 'hel-test-mode (hel-state-property 'emacs :modes)))
+    (hel-set-initial-state 'hel-test-mode nil)
+    (should-not (hel-initial-state-for-mode 'hel-test-mode))
+    (should-error (hel-set-initial-state 'hel-test-mode 'motion)
+                  :type 'user-error)
+    (should-not (hel-state-p 'motion))))
+
 (define-derived-mode hel-test-child-mode hel-test-mode "Hel-Test-Child")
 (define-derived-mode hel-test-sibling-mode fundamental-mode "Hel-Test-Sibling")
 (defalias 'hel-test-alias-mode #'hel-test-child-mode)

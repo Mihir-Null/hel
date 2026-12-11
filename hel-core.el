@@ -417,17 +417,30 @@ CHECKED-MODES is used internally and should not be set initially."
                                           (cons mode-alias checked-modes))))))))
 
 (defun hel-set-initial-state (mode state)
-  "Set the Hel initial STATE for the major MODE.
-MODE and STATE should be symbols."
-  ;; Remove current settings.
-  (-each hel-state-properties
-    (-lambda ((_ . plist))
-      (cl-symbol-macrolet ((modes (plist-get plist :modes)))
-        (setf modes (delq mode modes)))))
-  ;; Add new settings.
-  (cl-pushnew mode (-> hel-state-properties
-                       (map-elt state)
-                       (map-elt :modes))))
+  "Set the initial Hel STATE for MODE.
+MODE is a major or minor mode (a symbol), or a list of them. STATE is the
+name of a Hel state (a symbol), or nil to remove the setting for MODE.
+
+For a major mode the setting also applies to the modes derived from it,
+unless they have their own. For a minor mode it applies to buffers where
+the mode is active, and takes precedence over the major mode; only minor
+modes that have a keymap (an entry in `minor-mode-map-alist') are taken
+into account."
+  (unless (or (null state) (hel-state-p state))
+    (user-error "Unknown Hel state `%s' (known states: %s)"
+                state (mapconcat (lambda (elt) (symbol-name (car elt)))
+                                 hel-state-properties ", ")))
+  (dolist (mode (ensure-list mode))
+    ;; Remove current settings.
+    (-each hel-state-properties
+      (-lambda ((_ . plist))
+        (cl-symbol-macrolet ((modes (plist-get plist :modes)))
+          (setf modes (delq mode modes)))))
+    ;; Add new settings.
+    (when state
+      (cl-pushnew mode (-> hel-state-properties
+                           (map-elt state)
+                           (map-elt :modes))))))
 
 (defun hel-setup-mode-line (&optional remove?)
   ;; state tag
