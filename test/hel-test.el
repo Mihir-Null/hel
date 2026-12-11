@@ -663,6 +663,21 @@ Commands that sort `register-alist' fail on a non-character key."
       (should (equal (hel-last-search-pattern)
                      (hel-pcre-to-elisp "\\bfoo\\b"))))))
 
+(ert-deftest hel-test-search-next-invalid-pattern ()
+  "`n' reports a pattern that is not a valid regexp."
+  (let ((register-alist nil))
+    (hel-test-with-buffer "foo( bar"
+      (set-register ?/ "foo(")
+      (let ((hel-use-pcre-regex t))
+        (should (equal (cadr (should-error (hel-search-next 1)
+                                           :type 'user-error))
+                       "Invalid search pattern: foo(")))
+      ;; A pattern that only Emacs rejects finds nothing.
+      (let ((hel-use-pcre-regex nil))
+        (set-register ?/ "foo\\(")
+        (should-not (hel-search "foo\\("))
+        (should-not (car (hel-matches-in-region "foo\\(" 1 (point-max))))))))
+
 ;;; Integration
 
 (ert-deftest hel-test-wdired-arrow-keys ()

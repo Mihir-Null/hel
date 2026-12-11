@@ -64,7 +64,8 @@
   (if-let* ((pattern (get-register hel-search-register))
             ((stringp pattern))
             ((not (string-empty-p pattern))))
-      (hel-pcre-to-elisp pattern)
+      (or (hel-pcre-to-elisp pattern)
+          (user-error "Invalid search pattern: %s" pattern))
     (user-error "Register / is empty")))
 
 (cl-defun hel-match (&optional (match-data (match-data t)))
@@ -77,6 +78,15 @@ of the full regexp match."
                          (-second-item match-data)
                        (-first-item match-data))]
     (cons start end)))
+
+(defun hel-re-search-forward (regexp bound &optional direction)
+  "Search for REGEXP up to BOUND like `re-search-forward' with NOERROR t.
+DIRECTION is the COUNT argument of `re-search-forward'.
+Return nil when REGEXP is invalid: the search patterns come from the
+user and are searched for from timers, where an error helps nobody."
+  (condition-case nil
+      (re-search-forward regexp bound t direction)
+    (invalid-regexp nil)))
 
 (cl-defun hel-search (regexp &optional bound (direction 1))
   "Find the first visible match for the REGEXP toward the DIRECTION.
@@ -91,7 +101,7 @@ This function modifies the match data that `match-beginning',
   (let (found)
     (while (and (not found)
                 (/= (point) bound)
-                (re-search-forward regexp bound t direction))
+                (hel-re-search-forward regexp bound direction))
       (if (= (match-beginning 0) (match-end 0))
           ;; Step over a zero-length match like "^" or "$" to ensure
           ;; progress: the search finds it again at the same point.
@@ -121,7 +131,7 @@ Return (RANGES . STOP) cons-cell, where:
           ranges)
       (while (and (< n max-matches)
                   (< (point) to)
-                  (re-search-forward regexp to t))
+                  (hel-re-search-forward regexp to))
         (cl-incf n)
         (if (= (match-beginning 0) (match-end 0))
             ;; Step over a zero-length match like "^" or "$" to ensure
