@@ -112,7 +112,8 @@ a fully consistent state, so ending mid-way is safe."
     (unwind-protect
         (condition-case err
             (if (or executing-kbd-macro noninteractive
-                    (not hel-scroll-animate))
+                    (not hel-scroll-animate)
+                    (<= duration 0)) ; also guards the division below
                 ;; No one watches the animation: scroll straight to the
                 ;; target. `hel--scroll-pixels' can only move MAX-STEP
                 ;; pixels at a time, so do it in as many calls as needed.
