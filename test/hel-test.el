@@ -226,5 +226,17 @@ and turns `hel-multiple-cursors-mode' off."
       (hel-save-whitelists-into-file)
       (should-not (file-exists-p hel-whitelist-file)))))
 
+;;; Regexp
+
+(ert-deftest hel-test-pcre-to-elisp ()
+  "An invalid PCRE converts to nil, not to the error message."
+  (let ((inhibit-message t))
+    (let ((hel-use-pcre-regex t))
+      (should (equal "a\\{2\\}" (hel-pcre-to-elisp "a{2}")))
+      (should-not (hel-pcre-to-elisp "foo(bar"))
+      (should (equal "" (hel-pcre-to-elisp ""))))
+    (let ((hel-use-pcre-regex nil))
+      (should (equal "foo(bar" (hel-pcre-to-elisp "foo(bar"))))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

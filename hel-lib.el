@@ -321,14 +321,20 @@ the returned list to the original symbol like this:
     list))
 
 (defun hel-pcre-to-elisp (regexp)
-  "Convert PCRE REGEXP into Elisp one if Hel configured to use PCRE syntax."
+  "Convert PCRE REGEXP into Elisp one if Hel configured to use PCRE syntax.
+Return nil if REGEXP is not a valid PCRE, and show the reason in the
+echo area."
   (if (and hel-use-pcre-regex
            (not (string-empty-p regexp)))
       (condition-case err
           (pcre-to-elisp regexp)
         (rxt-invalid-regexp
-         (message (-> (error-message-string err)
-                      (propertize 'face 'error)))))
+         ;; This is called on every keystroke of an interactive search,
+         ;; so keep half-typed patterns out of the *Messages* buffer.
+         (let ((message-log-max nil))
+           (message "%s" (-> (error-message-string err)
+                             (propertize 'face 'error))))
+         nil))
     regexp))
 
 (cl-defun hel-collect-positions (fun &optional (start (window-start))
