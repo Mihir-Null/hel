@@ -313,5 +313,18 @@ and turns `hel-multiple-cursors-mode' off."
                                 'hel-test-sibling-mode t))))
         (derived-mode-add-parents 'hel-test-sibling-mode nil)))))
 
+(ert-deftest hel-test-define-state-keeps-registered-modes ()
+  "Evaluating a state definition again keeps the modes registered for it."
+  (hel-test-with-state-properties
+    (let ((definition '(hel-define-state test
+                         "Test state."
+                         :modes '(hel-test-mode))))
+      (eval definition t)
+      (should (equal '(hel-test-mode) (hel-state-property 'test :modes)))
+      (hel-set-initial-state 'hel-test-child-mode 'test)
+      (eval definition t)
+      (should (eq 'test (hel-initial-state-for-mode 'hel-test-mode)))
+      (should (eq 'test (hel-initial-state-for-mode 'hel-test-child-mode))))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

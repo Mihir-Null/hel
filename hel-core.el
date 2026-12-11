@@ -274,7 +274,11 @@ Also two hooks are defined which are run each time Hel enter or exit STATE:
                    :keymap       ,keymap
                    :cursor       ,cursor
                    :input-method ,input-method
-                   :modes        ,modes
+                   ;; Keep the modes registered with `hel-set-initial-state'
+                   ;; when the state definition is evaluated again.
+                   :modes        (-union ,modes
+                                         (-> (alist-get ',state hel-state-properties)
+                                             (plist-get :modes)))
                    :tag          ,tag))
        ;; State function
        (defun ,symbol (&optional arg)
