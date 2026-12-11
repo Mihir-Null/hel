@@ -111,7 +111,8 @@ a fully consistent state, so ending mid-way is safe."
       (set-window-vscroll win 0))
     (unwind-protect
         (condition-case err
-            (if (or executing-kbd-macro noninteractive)
+            (if (or executing-kbd-macro noninteractive
+                    (not hel-scroll-animate))
                 ;; No one watches the animation: scroll straight to the
                 ;; target. `hel--scroll-pixels' can only move MAX-STEP
                 ;; pixels at a time, so do it in as many calls as needed.

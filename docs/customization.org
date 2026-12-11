@@ -236,6 +236,11 @@ about it:
 
 ** Scrolling
 
+- ~hel-scroll-animate~ ::
+  If non-nil (default), the scroll commands animate the scroll. Set it to
+  ~nil~ to jump straight to the target position; the duration, easing and
+  frame rate options below then have no effect.
+
 - ~hel-scroll-page-duration~, ~hel-scroll-half-page-duration~, ~hel-scroll-line-duration~ ::
   Duration in seconds of the smooth scroll animation for =C-f= / =C-b=,
   =C-d= / =C-u= and =C-e= / =C-y= respectively.
