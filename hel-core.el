@@ -130,6 +130,9 @@
     (remove-hook 'enable-theme-functions  #'hel--on-theme-change)
     (remove-hook 'disable-theme-functions #'hel--on-theme-change)
     (remove-hook 'after-make-frame-functions #'hel--refresh-main-cursor-color)
+    ;; The translations already installed in `input-decode-map' are inert
+    ;; while Hel is off.
+    (remove-hook 'after-make-frame-functions #'hel-setup-terminal-keys)
     (hel-setup-mode-line :remove)))
 
 (defun hel--initialize ()
@@ -179,9 +182,33 @@ In a text terminal, translate only if no further event arrives within
           (start-kbd-macro t t)))
     map))
 
+(defun hel--distinct-key (key)
+  "Return KEY if the key sequence read so far and finished with it is bound.
+KEY is a vector with the `C-i' or `C-m' function key. Return nil
+otherwise, or when Hel or `hel-want-C-i-C-m-distinct' is off, so that
+Emacs carries on with the ordinary `TAB' or `RET'."
+  (when (and hel-mode hel-want-C-i-C-m-distinct)
+    ;; The raw keys already include the event being translated.
+    (let* ((keys (this-single-command-raw-keys))
+           (prefix (if (length> keys 0) (substring keys 0 -1) []))
+           (binding (key-binding (vconcat prefix key))))
+      ;; A number means that the sequence runs past a complete binding.
+      (and binding (not (numberp binding))
+           key))))
+
+(defun hel--translate-C-i (_prompt)
+  "Translate `C-i' to `C-<i>' where that key is bound.
+For use in `input-decode-map'."
+  (hel--distinct-key [C-i]))
+
+(defun hel--translate-C-m (_prompt)
+  "Translate `C-m' to `C-<m>' where that key is bound.
+For use in `input-decode-map'."
+  (hel--distinct-key [C-m]))
+
 (defun hel-setup-terminal-keys (frame)
   "Make Emacs correctly handle ESC, and distinguish TAB from C-i and RET
-from C-m."
+from C-m (see `hel-want-C-i-C-m-distinct')."
   (with-selected-frame frame
     (if (eq t (terminal-live-p (frame-terminal frame)))
         ;; Text terminal.
@@ -198,8 +225,8 @@ from C-m."
                                ,(keymap-lookup input-decode-map "ESC")
                                :filter hel-esc)))
       ;; GUI Emacs
-      (keymap-set input-decode-map "C-i" [C-i])
-      (keymap-set input-decode-map "C-m" [C-m])
+      (keymap-set input-decode-map "C-i" #'hel--translate-C-i)
+      (keymap-set input-decode-map "C-m" #'hel--translate-C-m)
       (unless (terminal-parameter nil 'hel--terminal-keys-set-up)
         (set-terminal-parameter nil 'hel--terminal-keys-set-up t)
         (keymap-set input-decode-map

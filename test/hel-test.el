@@ -444,5 +444,43 @@ and turns `hel-multiple-cursors-mode' off."
       (setq-default mode-line-format format)
       (setq mode-line-misc-info misc))))
 
+;;; C-i and C-m keys
+
+(defun hel-test--read-keys (&rest events)
+  "Read a key sequence from EVENTS with the GUI `C-i'/`C-m' translation on."
+  (let ((input-decode-map (make-sparse-keymap))
+        (unread-command-events events))
+    (keymap-set input-decode-map "C-i" #'hel--translate-C-i)
+    (keymap-set input-decode-map "C-m" #'hel--translate-C-m)
+    (prog1 (key-description (read-key-sequence-vector nil))
+      (should-not unread-command-events))))
+
+(ert-deftest hel-test-distinct-C-i-C-m ()
+  "`C-i'/`C-m' become `C-<i>'/`C-<m>' only where these keys are bound."
+  (let ((map (make-sparse-keymap))
+        (hel-mode t))
+    (keymap-set map "C-<m>" #'hel-test--cmd)
+    (keymap-set map "C-c C-<i>" #'hel-test--cmd)
+    (with-temp-buffer
+      (save-window-excursion
+        (switch-to-buffer (current-buffer))
+        ;; Unbound: plain RET / TAB, also after a prefix key.
+        (should (equal "RET" (hel-test--read-keys ?\C-m)))
+        (should (equal "TAB" (hel-test--read-keys ?\C-i)))
+        (should (equal "C-x RET f" (hel-test--read-keys ?\C-x ?\C-m ?f)))
+        (use-local-map map)
+        ;; Bound: the distinct key.
+        (should (equal (key-description [C-m])
+                       (hel-test--read-keys ?\C-m)))
+        (should (equal (key-description [?\C-c C-i])
+                       (hel-test--read-keys ?\C-c ?\C-i)))
+        (should (equal "TAB" (hel-test--read-keys ?\C-i)))
+        (should (equal "C-x RET f" (hel-test--read-keys ?\C-x ?\C-m ?f)))
+        ;; Opt-out, and Hel disabled.
+        (let ((hel-want-C-i-C-m-distinct nil))
+          (should (equal "RET" (hel-test--read-keys ?\C-m))))
+        (let ((hel-mode nil))
+          (should (equal "RET" (hel-test--read-keys ?\C-m))))))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

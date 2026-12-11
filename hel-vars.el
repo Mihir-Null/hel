@@ -190,6 +190,17 @@ Hel is in Emacs state. All other attributes are ignored."
   :type 'boolean
   :group 'hel)
 
+(defcustom hel-want-C-i-C-m-distinct t
+  "If non-nil, distinguish `C-i' from `TAB' and `C-m' from `RET' in GUI frames.
+The keys are then reported as `C-<i>' and `C-<m>' wherever such a key
+sequence has a binding: for example Hel binds `C-<i>' in Normal state.
+Everywhere else they remain `TAB' and `RET', so sequences like
+`C-x C-m' keep working.
+
+If nil, `C-i' is always `TAB' and `C-m' is always `RET', as in a terminal."
+  :type 'boolean
+  :group 'hel)
+
 (defcustom hel-esc-delay 0.01
   "Seconds to wait for another key after a terminal Esc keypress.
 If no further event arrives within this time, the lone `\\e' is
