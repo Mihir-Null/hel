@@ -300,21 +300,26 @@ in the command loop, and the fake cursors can pick up on those instead."
     "<remap> <hel-append-line>" 'hel-comint-append-line ; "A"
     "<remap> <hel-change>"      'hel-comint-change))    ; "c"
 
-(declare-function comint-after-pmark-p "comint")
+(defun hel-comint--at-input-p ()
+  "Return non-nil if point is in the writable input area.
+A buffer without a live process, like a finished shell, has no read-only
+area: the whole buffer counts as input."
+  (if-let* ((process (get-buffer-process (current-buffer))))
+      (<= (marker-position (process-mark process)) (point))
+    t))
 
 (defun hel-comint--goto-process-mark ()
-  "Move point to the beginning of writable input start."
-  (-> (current-buffer)
-      (get-buffer-process)
-      (process-mark)
-      (goto-char)))
+  "Move point to the beginning of writable input start.
+Do nothing when the buffer has no process."
+  (when-let* ((process (get-buffer-process (current-buffer))))
+    (goto-char (process-mark process))))
 
 ;; i
 (hel-define-command hel-comint-insert ()
   "Switch to Insert state, jumping to prompt if cursor is in read-only area."
   :multiple-cursors nil
   (interactive)
-  (unless (comint-after-pmark-p)
+  (unless (hel-comint--at-input-p)
     (hel-disable-multiple-cursors-mode)
     (deactivate-mark)
     (hel-comint--goto-process-mark))
@@ -325,7 +330,7 @@ in the command loop, and the fake cursors can pick up on those instead."
   "Switch to Insert state after selection, jumping to prompt if in read-only."
   :multiple-cursors nil
   (interactive)
-  (unless (comint-after-pmark-p)
+  (unless (hel-comint--at-input-p)
     (hel-disable-multiple-cursors-mode)
     (deactivate-mark)
     (hel-comint--goto-process-mark))
@@ -336,7 +341,7 @@ in the command loop, and the fake cursors can pick up on those instead."
   "Go to beginning of writable input and switch to Insert state."
   :multiple-cursors nil
   (interactive)
-  (unless (comint-after-pmark-p)
+  (unless (hel-comint--at-input-p)
     (hel-disable-multiple-cursors-mode)
     (deactivate-mark)
     (hel-comint--goto-process-mark))
@@ -347,7 +352,7 @@ in the command loop, and the fake cursors can pick up on those instead."
   "Go to end of input line and switch to Insert state."
   :multiple-cursors nil
   (interactive)
-  (unless (comint-after-pmark-p)
+  (unless (hel-comint--at-input-p)
     (hel-disable-multiple-cursors-mode)
     (deactivate-mark)
     (hel-comint--goto-process-mark))
@@ -359,7 +364,7 @@ in the command loop, and the fake cursors can pick up on those instead."
 If cursor is in read-only area, jump to prompt instead of deleting."
   :multiple-cursors nil
   (interactive)
-  (if (comint-after-pmark-p)
+  (if (hel-comint--at-input-p)
       (hel-change)
     (hel-disable-multiple-cursors-mode)
     (deactivate-mark)

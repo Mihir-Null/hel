@@ -584,6 +584,15 @@ and turns `hel-multiple-cursors-mode' off."
     (hel-join-line)
     (should (equal (buffer-string) "a b c"))))
 
+(ert-deftest hel-test-scroll-commands-multiple-cursors-property ()
+  "Scroll commands are declared to run for the main cursor only.
+An undeclared command makes Hel ask what to do with multiple cursors."
+  (dolist (command '(hel-scroll-line-to-center hel-scroll-line-to-eye-level
+                     hel-scroll-line-to-top hel-scroll-line-to-bottom))
+    (should (fboundp command))
+    (should (plist-member (symbol-plist command) 'multiple-cursors))
+    (should-not (get command 'multiple-cursors))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()
@@ -632,6 +641,19 @@ Commands that sort `register-alist' fail on a non-character key."
     (should (eq (keymap-lookup map "<down>") 'wdired-next-line))
     (should (eq (keymap-lookup map "k") 'wdired-previous-line))
     (should (eq (keymap-lookup map "j") 'wdired-next-line))))
+
+(ert-deftest hel-test-comint-insert-without-process ()
+  "The comint variants of i, a, I, A and c work once the process is gone."
+  (require 'comint)
+  (dolist (command '(hel-comint-insert hel-comint-append
+                     hel-comint-insert-line hel-comint-append-line
+                     hel-comint-change))
+    (hel-test-with-buffer "$ ls\nfoo\n"
+      (comint-mode)
+      (hel-local-mode 1)
+      (should-not (get-buffer-process (current-buffer)))
+      (funcall command)
+      (should (eq hel-state 'insert)))))
 
 ;;; Documentation
 
