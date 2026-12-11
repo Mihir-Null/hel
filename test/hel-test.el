@@ -326,5 +326,50 @@ and turns `hel-multiple-cursors-mode' off."
       (should (eq 'test (hel-initial-state-for-mode 'hel-test-mode)))
       (should (eq 'test (hel-initial-state-for-mode 'hel-test-child-mode))))))
 
+;;; Cursor
+
+(ert-deftest hel-test-cursor-type-options-are-live ()
+  "Cursor type options take effect when changed after Hel is loaded."
+  (let ((normal hel-normal-state-cursor-type)
+        (insert hel-insert-state-cursor-type))
+    (unwind-protect
+        (hel-test-with-buffer ""
+          (hel-switch-state 'normal)
+          (should (equal cursor-type hel-normal-state-cursor-type))
+          ;; Customize interface updates the cursor at once.
+          (customize-set-variable 'hel-normal-state-cursor-type 'hollow)
+          (should (eq 'hollow cursor-type))
+          ;; Plain `setq' is picked up on the next cursor update.
+          (setq hel-normal-state-cursor-type '(hbar . 3))
+          (hel-update-cursor)
+          (should (equal '(hbar . 3) cursor-type))
+          (setq hel-insert-state-cursor-type nil)
+          (hel-switch-state 'insert)
+          (should-not cursor-type))
+      (customize-set-variable 'hel-normal-state-cursor-type normal)
+      (setq hel-insert-state-cursor-type insert))))
+
+(defvar hel-test--cursor 'hollow)
+
+(ert-deftest hel-test-set-cursor ()
+  "`hel-set-cursor' accepts cursor types, variables and functions."
+  (hel-test-with-buffer ""
+    (hel-set-cursor 'bar)
+    (should (eq 'bar cursor-type))
+    (hel-set-cursor '(hbar . 2))
+    (should (equal '(hbar . 2) cursor-type))
+    (hel-set-cursor 'hel-test--cursor)
+    (should (eq 'hollow cursor-type))
+    (hel-set-cursor (lambda () 'box))
+    (should (eq 'box cursor-type))
+    ;; A function may return nil to leave the cursor as is,
+    ;; and its errors must not escape.
+    (hel-set-cursor #'ignore)
+    (should (eq 'box cursor-type))
+    (let ((inhibit-message t)
+          (debug-on-error nil))
+      (hel-set-cursor (lambda () (error "Boom"))))
+    (should (eq 'box cursor-type))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

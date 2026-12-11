@@ -219,9 +219,8 @@ Optional KEY keyword arguments:
                or `hel-state-property' funciton.
 
 `:cursor'        Cursor apperance when Hel is in STATE.
-               Can be a cursor type as per `cursor-type', a color string
-               as passed to `set-cursor-color', a list of them, or a
-               zero-argument function for changing the cursor appearence.
+               Either a value accepted by `hel-set-cursor' (which see),
+               or a list of them: e.g. a cursor type and a color.
                Can be accessed later via `hel-state-property' function.
 
 `:input-method'  When non-nil Hell will activate the enabled input method
@@ -485,7 +484,7 @@ into account."
   "Normal state."
   :tag " NORMAL"
   :keymap (define-keymap :full t :suppress t)
-  :cursor (list hel-normal-state-cursor-type
+  :cursor (list 'hel-normal-state-cursor-type ; variable
                 (lambda ()
                   (if hel--extend-selection
                       'hel-extend-selection-cursor
@@ -494,7 +493,7 @@ into account."
 (hel-define-state insert
   "Insert state."
   :tag " INSERT"
-  :cursor (list hel-insert-state-cursor-type
+  :cursor (list 'hel-insert-state-cursor-type ; variable
                 'hel-insert-state-main-cursor) ; face
   :input-method t
   (if hel-insert-state
@@ -513,7 +512,7 @@ into account."
 
 (hel-define-state emacs
   "Emacs state."
-  :cursor (list hel-emacs-state-cursor-type
+  :cursor (list 'hel-emacs-state-cursor-type ; variable
                 'hel-emacs-state-main-cursor) ; face
   (setq hel--extend-selection nil)
   (deactivate-mark))
@@ -1071,16 +1070,27 @@ current Hel state."
 
 (defun hel-set-cursor (arg)
   "Set the main cursor's apperance.
-ARG may be a cursor type as per `cursor-type', a color string as passed
-to `set-cursor-color', a face the `:background' attribute of which will be used,
-or a function with no arguments that returns any of above."
+ARG may be:
+- a cursor type as per `cursor-type';
+- a color string as passed to `set-cursor-color';
+- a face, the `:background' attribute of which is used as the color;
+- a variable (a symbol) that holds any of the above. It is looked up each
+  time the cursor is updated, so changes to the variable are picked up;
+- a function with no arguments that returns any of the above, or changes
+  the cursor itself and returns nil."
   (cond ((facep arg)
          (hel--set-cursor-color (face-background arg nil t)))
         ((stringp arg)
          (hel--set-cursor-color arg))
         ((functionp arg)
-         (-some-> (ignore-errors (funcall arg))
+         (-some-> (with-demoted-errors "[Hel] error in the cursor function: %S"
+                    (funcall arg))
            (hel-set-cursor)))
+        ((and arg
+              (symbolp arg)
+              (not (memq arg '(t box bar hbar hollow)))
+              (boundp arg))
+         (hel-set-cursor (symbol-value arg)))
         (t
          (setq cursor-type arg))))
 

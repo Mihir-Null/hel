@@ -87,6 +87,14 @@ shifting subsequent content to the right."
                                    (t
                                     (char-to-string ?\u2000))))))
 
+(declare-function hel-update-cursor "hel-core")
+
+(defun hel--set-cursor-type-option (symbol value)
+  "Set the cursor type option SYMBOL to VALUE and update the cursor at once."
+  (set-default symbol value)
+  (when (fboundp 'hel-update-cursor)
+    (hel-update-cursor)))
+
 (let ((type '(choice (const :tag "Frame default" t) (const :tag "Filled box" box)
                      (cons :tag "Box with specified size" (const box) integer)
                      (const :tag "Hollow cursor" hollow) (const :tag "Vertical bar" bar)
@@ -98,35 +106,17 @@ shifting subsequent content to the right."
     "`cursor-type' used when Hel is in Normal state."
     :type type
     :group 'hel
-    :set (lambda (symbol value)
-           (set-default symbol value)
-           (when (bound-and-true-p hel-state-properties)
-             (setcar (-> hel-state-properties
-                         (map-elt 'normal)
-                         (map-elt :cursor))
-                     value))))
+    :set #'hel--set-cursor-type-option)
   (defcustom hel-insert-state-cursor-type 'box
     "`cursor-type' used when Hel is in Insert state."
     :type type
     :group 'hel
-    :set (lambda (symbol value)
-           (set-default symbol value)
-           (when (bound-and-true-p hel-state-properties)
-             (setcar (-> hel-state-properties
-                         (map-elt 'insert)
-                         (map-elt :cursor))
-                     value))))
+    :set #'hel--set-cursor-type-option)
   (defcustom hel-emacs-state-cursor-type '(hbar . 4)
     "`cursor-type' used when Hel is in Emacs state."
     :type type
     :group 'hel
-    :set (lambda (symbol value)
-           (set-default symbol value)
-           (when (bound-and-true-p hel-state-properties)
-             (setcar (-> hel-state-properties
-                         (map-elt 'emacs)
-                         (map-elt :cursor))
-                     value)))))
+    :set #'hel--set-cursor-type-option))
 
 (defface hel-normal-state-main-cursor
   `((t :background ,(face-background 'cursor)))
@@ -602,10 +592,8 @@ use `hel-state-property' function.
                that will be active while Hel is in STATE.
 
 `:cursor'        Cursor apperance when Hel is in STATE.
-               Can be a cursor type as per `cursor-type', a color string
-               as passed to `set-cursor-color', a zero-argument function for
-               changing the cursor, a list of all the above, or a symbol
-               with such list in its variable cell.
+               Either a value accepted by `hel-set-cursor', or a list of
+               them.
 
 `:input-method'  When non-nil Hell will activate the enabled input method
                in STATE.
