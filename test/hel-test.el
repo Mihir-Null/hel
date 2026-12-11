@@ -638,6 +638,40 @@ An undeclared command makes Hel ask what to do with multiple cursors."
                         'hel-scroll-line-to-eye-level))))
       (setopt hel-want-zz-scroll-to-center value))))
 
+(ert-deftest hel-test-narrow-indirectly-and-widen ()
+  "`zw' returns from a `zn' clone, also when the clone was widened."
+  (dolist (widen-clone '(nil t))
+    (hel-test-with-buffer "aaa\nbbb\nccc\n"
+      (let ((base (current-buffer))
+            clone)
+        (hel-set-region 1 4)
+        (hel-narrow-to-region-indirectly)
+        (setq clone (current-buffer))
+        (should-not (eq clone base))
+        (should (equal (buffer-string) "aaa"))
+        (when widen-clone (widen))
+        (hel-widen-indirectly-narrowed)
+        (should (eq (current-buffer) base))
+        (should-not (buffer-live-p clone))
+        ;; Not narrowed and not a clone: nothing to widen.
+        (should-error (hel-widen-indirectly-narrowed) :type 'user-error)))))
+
+(ert-deftest hel-test-narrow-indirectly-with-multiple-cursors ()
+  "`zn' narrows to the main selection and removes the other cursors."
+  (hel-test-with-buffer "aaa\nbbb\nccc\n"
+    (let ((base (current-buffer)))
+      (hel-set-region 1 4)
+      (hel-create-fake-cursor 12 9)
+      (hel-multiple-cursors-mode 1)
+      (should-not (get 'hel-narrow-to-region-indirectly 'multiple-cursors))
+      (hel-narrow-to-region-indirectly)
+      (should (equal (buffer-string) "aaa"))
+      (should-not hel-multiple-cursors-mode)
+      (should-not (hel-all-fake-cursors))
+      (hel-widen-indirectly-narrowed)
+      (should (eq (current-buffer) base))
+      (should-not hel-multiple-cursors-mode))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()

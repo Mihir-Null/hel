@@ -1877,8 +1877,9 @@ When the buffer is not killed, the window stays open as well."
   "Restrict editing in this buffer to the current region, indirectly.
 This recursively creates indirect clones of the current buffer so that the
 narrowing doesn't affect other windows displaying the same buffer. Call
-`hel-widen-indirectly-narrowed' to undo it (incrementally)."
-  :multiple-cursors t
+`hel-widen-indirectly-narrowed' to undo it (incrementally).
+With multiple cursors narrow to the main selection and remove the others."
+  :multiple-cursors nil
   (interactive)
   (when (use-region-p)
     (let ((orig-buffer (current-buffer))
@@ -1886,6 +1887,8 @@ narrowing doesn't affect other windows displaying the same buffer. Call
                     list-buffers-directory))
           (beg (region-beginning))
           (end (region-end)))
+      ;; A clone would get copies of the fake cursors.
+      (hel-disable-multiple-cursors-mode)
       (deactivate-mark)
       (hel-clone-indirect-buffer-same-window)
       (setq list-buffers-directory name
@@ -1903,12 +1906,12 @@ With \\[universal-argument] undone all recursive levels of inderect narrowing.
 If the current buffer is not an indirect buffer, works like `widen'."
   :multiple-cursors nil
   (interactive "P")
-  (unless (buffer-narrowed-p)
-    (user-error "Buffer isn't narrowed"))
   (let ((orig-buffer (current-buffer))
         (base-buffer hel--narrowed-base-buffer))
     (cond ((or (not base-buffer)
                (not (buffer-live-p base-buffer)))
+           (unless (buffer-narrowed-p)
+             (user-error "Buffer isn't narrowed"))
            (widen))
           (arg
            (-let (((base-buffer . narrowed-buffers)
