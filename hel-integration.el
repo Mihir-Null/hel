@@ -426,14 +426,14 @@ If cursor is in read-only area, jump to prompt instead of deleting."
   (hel-advice-add 'wdired-change-to-dired-mode  :after #'hel-switch-to-initial-state)
 
   (hel-keymap-set wdired-mode-map :state 'normal
-    "<escape>" 'helheim-wdired-exit
+    "<escape>" 'hel-wdired-exit
     "Z Z"      'wdired-finish-edit
     "Z Q"      'wdired-abort-changes
     ;;
     "j"        'wdired-next-line
     "k"        'wdired-previous-line
-    "<up>"     'wdired-next-line
-    "<down>"   'wdired-previous-line
+    "<up>"     'wdired-previous-line
+    "<down>"   'wdired-next-line
     ;; Commands bound to these keys have no sense for wdired.
     "o" 'undefined
     "O" 'undefined
@@ -456,7 +456,9 @@ If cursor is in read-only area, jump to prompt instead of deleting."
   (hel-advice-add 'wdired-next-line     :before #'hel-deactivate-mark-a)
   (hel-advice-add 'wdired-previous-line :before #'hel-deactivate-mark-a))
 
-(hel-define-command helheim-wdired-exit ()
+(hel-define-command hel-wdired-exit ()
+  "Collapse the selection, or leave `wdired-mode' when there is none.
+While extending a selection, stop extending it instead."
   :multiple-cursors t
   (interactive)
   (cond (hel--extend-selection
@@ -465,6 +467,8 @@ If cursor is in read-only area, jump to prompt instead of deleting."
          (deactivate-mark))
         (t
          (wdired-exit))))
+
+(define-obsolete-function-alias 'helheim-wdired-exit #'hel-wdired-exit "0.14.0")
 
 ;;;; image-mode
 

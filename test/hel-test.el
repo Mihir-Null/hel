@@ -528,6 +528,17 @@ and turns `hel-multiple-cursors-mode' off."
     (should-not (memq #'hel--refresh-main-cursor-color
                       after-make-frame-functions))))
 
+;;; Integration
+
+(ert-deftest hel-test-wdired-arrow-keys ()
+  "In `wdired-mode' <up> moves up and <down> moves down."
+  (require 'wdired)
+  (let ((map (hel-get-nested-hel-keymap wdired-mode-map 'normal)))
+    (should (eq (keymap-lookup map "<up>") 'wdired-previous-line))
+    (should (eq (keymap-lookup map "<down>") 'wdired-next-line))
+    (should (eq (keymap-lookup map "k") 'wdired-previous-line))
+    (should (eq (keymap-lookup map "j") 'wdired-next-line))))
+
 ;;; Documentation
 
 (defconst hel-test--directory
