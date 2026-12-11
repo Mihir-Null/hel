@@ -194,8 +194,13 @@ in the command loop, and the fake cursors can pick up on those instead."
                      'hel-backward-WORD-start  ; B
                      'hel-forward-word-end     ; e
                      'hel-forward-WORD-end     ; E
-                     'hel-first-non-blank      ; gh
+                     'hel-first-non-blank      ; gs
+                     'hel-beginning-of-line-command ; gh
                      'hel-end-of-line-command  ; gl
+                     'hel-forward-paragraph    ; }
+                     'hel-backward-paragraph   ; {
+                     'hel-backward-mark-ring   ; C-o
+                     'hel-forward-mark-ring    ; C-i
                      'hel-beginning-of-buffer  ; gg
                      'hel-end-of-buffer        ; G
                      'hel-search-forward       ; /
