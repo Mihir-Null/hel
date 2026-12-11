@@ -817,9 +817,7 @@ forward)."
           (yank))
         (hel-set-region (mark t) (point) dir)
         (hel-extend-selection -1)
-        (when (and (derived-mode-p 'prog-mode)
-                   (use-region-p))
-          (indent-region (region-beginning) (region-end))))
+        (hel--maybe-indent-pasted-region))
     (hel-read-char-and-replace (point)
                                (min (point-max) (+ (point) count)))))
 

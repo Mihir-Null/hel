@@ -105,6 +105,25 @@ functions only act on the buffer of the selected window."
       (should (equal "(progn\n  (foo))"
                      (hel-test--paste #'emacs-lisp-mode code))))))
 
+(ert-deftest hel-test-replace-with-kill-ring-indent-predicate ()
+  "`R' re-indents the yanked text only when the predicate allows it."
+  (cl-flet ((replace (mode text)
+              (hel-test-with-buffer "x"
+                (funcall mode)
+                (let ((kill-ring (list text))
+                      (kill-ring-yank-pointer nil)
+                      (interprogram-paste-function nil)
+                      (inhibit-message t))
+                  (hel-set-region (point-min) (point-max))
+                  (hel-replace-with-kill-ring 1))
+                (buffer-string))))
+    (let ((python "def f(x):\n    if x:\n        a = 1\n    b = 2\n    return b"))
+      (should (equal python (replace #'python-mode python))))
+    (let ((lisp "(progn\n(foo))"))
+      (should (equal "(progn\n  (foo))" (replace #'emacs-lisp-mode lisp)))
+      (let ((hel-paste-indent-predicate nil))
+        (should (equal lisp (replace #'emacs-lisp-mode lisp)))))))
+
 ;;; Multiple cursors
 
 (ert-deftest hel-test-max-cursors-abort-leaves-the-mode ()
