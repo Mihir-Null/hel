@@ -625,6 +625,19 @@ An undeclared command makes Hel ask what to do with multiple cursors."
           (remove-hook 'kill-buffer-query-functions #'ignore t))
         (kill-buffer buffer)))))
 
+(ert-deftest hel-test-zz-key-follows-the-option ()
+  "`hel-want-zz-scroll-to-center' rebinds zz when it is set."
+  (let ((value hel-want-zz-scroll-to-center))
+    (unwind-protect
+        (dolist (state '(normal emacs))
+          (let ((map (hel-state-property state :keymap)))
+            (setopt hel-want-zz-scroll-to-center t)
+            (should (eq (keymap-lookup map "z z") 'hel-scroll-line-to-center))
+            (setopt hel-want-zz-scroll-to-center nil)
+            (should (eq (keymap-lookup map "z z")
+                        'hel-scroll-line-to-eye-level))))
+      (setopt hel-want-zz-scroll-to-center value))))
+
 ;;; Search
 
 (ert-deftest hel-test-construct-search-pattern-at-buffer-boundaries ()

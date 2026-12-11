@@ -323,8 +323,24 @@ undone as a single step, as in Helix."
 
 (defcustom hel-want-zz-scroll-to-center nil
   "If non-nil `zz` keybinding will scroll current line to center of the screen.
-This variable must be set before Hel is loaded!"
+Otherwise it scrolls the line to the eye level, see
+`hel-scroll-eye-level-fraction'.
+
+Set it with `setopt' or through customize for the change to take effect
+after Hel is loaded."
   :type 'boolean
+  :set (lambda (symbol value)
+         (set-default-toplevel-value symbol value)
+         ;; Before Hel keybindings are loaded there is nothing to rebind.
+         (when (fboundp 'hel--setup-zz-key)
+           (hel--setup-zz-key)))
+  :group 'hel)
+
+(defcustom hel-scroll-eye-level-fraction 0.2
+  "Where `hel-scroll-line-to-eye-level' (zz) puts the current line.
+This is the fraction of the window height above the line: 0.0 is the top
+of the window and 0.5 is its center."
+  :type '(float :tag "Fraction of the window height")
   :group 'hel)
 
 (defcustom hel-manage-scroll-settings t

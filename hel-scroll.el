@@ -347,10 +347,12 @@ backward instead."
 
 ;; zz
 (hel-define-command hel-scroll-line-to-eye-level ()
-  "Smoothly scroll current line not to the very top of the window."
+  "Smoothly scroll current line not to the very top of the window.
+The distance from the top is set by `hel-scroll-eye-level-fraction'."
   :multiple-cursors nil
   (interactive)
-  (let* ((posn-y-target (ceiling (/ (window-body-height nil t) 5)))
+  (let* ((posn-y-target (ceiling (* (window-body-height nil t)
+                                    hel-scroll-eye-level-fraction)))
          (y-at-point (or (cdr (posn-x-y (posn-at-point)))
                          0)) ;; because sometimes `posn-at-point' returns nil
          (delta (- y-at-point

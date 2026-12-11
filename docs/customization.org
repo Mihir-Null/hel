@@ -262,11 +262,13 @@ about it:
 
 - ~hel-want-zz-scroll-to-center~ ::
   If you want to return the Vim default =zz= behavior — scrolls to window center.
+  Set it with ~setopt~ or through customize: then it takes effect at once,
+  also after Hel is loaded.
 
-  #+begin_quote
-  [!WARNING]
-  Must be set before Hel is loaded!
-  #+end_quote
+- ~hel-scroll-eye-level-fraction~ ::
+  Where the default =zz= puts the current line, as a fraction of the window
+  height above it: 0.0 is the top of the window, 0.5 is its center.
+  Default: 0.2.
 
 ** Behavior Settings
 

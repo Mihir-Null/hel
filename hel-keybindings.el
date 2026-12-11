@@ -486,9 +486,14 @@ The binding is restored when `hel-mode' is turned off."
 
 ;;; Conditional keybindings
 
-(when hel-want-zz-scroll-to-center
+(defun hel--setup-zz-key ()
+  "Bind \\`z z' according to `hel-want-zz-scroll-to-center'."
   (hel-keymap-global-set :state '(normal emacs)
-    "z z" #'hel-scroll-line-to-center))
+    "z z" (if hel-want-zz-scroll-to-center
+              '("scroll to center" . hel-scroll-line-to-center)
+            '("scroll to eye level" . hel-scroll-line-to-eye-level))))
+
+(hel--setup-zz-key)
 
 ;;; .
 (provide 'hel-keybindings)
