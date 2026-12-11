@@ -371,5 +371,36 @@ and turns `hel-multiple-cursors-mode' off."
       (hel-set-cursor (lambda () (error "Boom"))))
     (should (eq 'box cursor-type))))
 
+(ert-deftest hel-test-main-cursor-color ()
+  "The main cursor color is refreshed on graphical frames, with real colors."
+  (let ((original (face-attribute 'hel-normal-state-main-cursor :background)))
+    (unwind-protect
+        (cl-letf* ((background "#123456")
+                   ((symbol-function 'face-background)
+                    (lambda (&rest _) background))
+                   (graphic nil)
+                   ((symbol-function 'display-graphic-p)
+                    (lambda (&rest _) graphic)))
+          ;; Not on a text frame.
+          (hel--refresh-main-cursor-color (selected-frame))
+          (should (equal original
+                         (face-attribute 'hel-normal-state-main-cursor
+                                         :background)))
+          (setq graphic t)
+          (hel--refresh-main-cursor-color (selected-frame))
+          (should (equal "#123456"
+                         (face-attribute 'hel-normal-state-main-cursor
+                                         :background)))
+          ;; An unspecified background is ignored.
+          (setq background nil)
+          (hel--refresh-main-cursor-color (selected-frame))
+          (hel--on-theme-change 'some-theme)
+          (hel--set-cursor-color nil)
+          (should (equal "#123456"
+                         (face-attribute 'hel-normal-state-main-cursor
+                                         :background))))
+      (set-face-attribute 'hel-normal-state-main-cursor nil
+                          :background original))))
+
 (provide 'hel-test)
 ;;; hel-test.el ends here

@@ -113,6 +113,7 @@
         (add-hook 'window-configuration-change-hook #'hel-update-cursor)
         (add-hook 'enable-theme-functions  #'hel--on-theme-change)
         (add-hook 'disable-theme-functions #'hel--on-theme-change)
+        (add-hook 'after-make-frame-functions #'hel--refresh-main-cursor-color)
         ;; Setup ESC, C-i and C-m keys
         (-each (frame-list) #'hel-setup-terminal-keys)
         (add-hook 'after-make-frame-functions #'hel-setup-terminal-keys)
@@ -128,6 +129,7 @@
     (remove-hook 'window-configuration-change-hook #'hel-update-cursor)
     (remove-hook 'enable-theme-functions  #'hel--on-theme-change)
     (remove-hook 'disable-theme-functions #'hel--on-theme-change)
+    (remove-hook 'after-make-frame-functions #'hel--refresh-main-cursor-color)
     (hel-setup-mode-line :remove)))
 
 (defun hel--initialize ()
@@ -1100,7 +1102,8 @@ ARG may be:
   ;; Cursor color can only be set for each frame but not for each buffer, also
   ;; `modify-frame-parameters' forces a redisplay, so only call it when the
   ;; color actually changes.
-  (unless (equal color (frame-parameter nil 'cursor-color))
+  (when (and (stringp color) ; a face may have no background at all
+             (not (equal color (frame-parameter nil 'cursor-color))))
     (modify-frame-parameters (selected-frame) `((cursor-color . ,color)))))
 
 (defun hel--update-main-cursor-color (color)
@@ -1110,7 +1113,23 @@ ARG may be:
 (hel-advice-add 'set-cursor-color :after #'hel--update-main-cursor-color)
 
 (defun hel--on-theme-change (_theme)
-  (hel--update-main-cursor-color (face-background 'cursor)))
+  (let ((color (face-background 'cursor)))
+    (when (stringp color)
+      (hel--update-main-cursor-color color))))
+
+(defun hel--refresh-main-cursor-color (frame)
+  "Take the main cursor color from the `cursor' face on a graphical FRAME.
+The color is first read when Hel is loaded. In a daemon that happens on
+the initial non-graphical frame, where themes that specify the `cursor'
+face only for color displays do not apply, so read it again once a
+graphical frame exists. Do nothing if the user or a theme has set the
+`hel-normal-state-main-cursor' face explicitly."
+  (when (and (display-graphic-p frame)
+             (not (get 'hel-normal-state-main-cursor 'theme-face)))
+    (let ((color (face-background 'cursor frame t)))
+      (when (stringp color)
+        (with-selected-frame frame
+          (hel--update-main-cursor-color color))))))
 
 ;;; .
 (provide 'hel-core)
